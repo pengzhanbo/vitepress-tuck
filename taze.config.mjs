@@ -4,4 +4,5 @@ export default {
    * - markdown-it@15 在 vitepress 中尚未同步支持，可能存在兼容性问题
    */
   exclude: ['typescript', 'markdown-it'],
+  requestTimeout: 30000,
 }
