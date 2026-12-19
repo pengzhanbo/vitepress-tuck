@@ -80,8 +80,7 @@ async function initQRCodeInstance() {
   qr = {
     toCanvas: (text: string | QRCodeByteSegment[], options: QRCodeRenderersOptions) => {
       return new Promise((resolve, reject) =>
-        qrcode.toCanvas(text, options, (error, canvas) => error ? reject(error) : resolve(canvas)),
-      )
+        qrcode.toCanvas(text, options, (error, canvas) => error ? reject(error) : resolve(canvas)))
     },
     toPNG: (text, options) => qrcode.toDataURL(text, { type: 'image/png', ...options }),
   }
