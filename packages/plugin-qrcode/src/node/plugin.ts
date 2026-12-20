@@ -37,5 +37,8 @@ export const qrcode = definePlugin(() => ({
     optimizeDeps: {
       include: ['qrcode'],
     },
+    ssr: {
+      noExternal: ['vitepress-plugin-qrcode'],
+    },
   },
 }))

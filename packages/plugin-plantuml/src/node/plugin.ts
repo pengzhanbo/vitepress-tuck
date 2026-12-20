@@ -35,5 +35,8 @@ export const plantuml = definePlugin((options?: PlantumlPluginOptions) => ({
   },
   vite: {
     plugins: [plantumlVitePlugin(options)],
+    ssr: {
+      noExternal: ['vitepress-plugin-plantuml'],
+    },
   },
 }))

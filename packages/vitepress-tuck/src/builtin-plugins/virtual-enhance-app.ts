@@ -1,4 +1,5 @@
 import type { Plugin } from 'vitepress'
+import type { ClientImport } from '../types.js'
 import { definePlugin } from '../define-plugin.js'
 
 /**
@@ -8,17 +9,30 @@ import { definePlugin } from '../define-plugin.js'
  */
 export interface EnhanceItem {
   /**
-   * Plugin name used as the module specifier (`<name>/client`).
+   * Plugin name. Defaults to being used as the module specifier (`<name>/client`)
+   * when `entry` is not provided.
    *
-   * 插件名称，用作模块标识符（`<name>/client`）。
+   * 插件名称。未提供 `entry` 时默认用作模块标识符（`<name>/client`）。
    */
   moduleName: string
   /**
-   * Name of the named export to import from `<moduleName>/client`.
+   * Name of the named export to import from the client entry.
    *
-   * 从 `<moduleName>/client` 导入的具名导出名称。
+   * 从客户端入口导入的具名导出名称。
    */
   exportName: string
+  /**
+   * Module specifier of the client entry. Defaults to `${moduleName}/client`.
+   *
+   * 客户端入口的模块标识符，默认为 `${moduleName}/client`。
+   */
+  entry?: string
+  /**
+   * Plugin name used in generated comments and error messages.
+   *
+   * 用于生成注释和错误信息的插件名称。
+   */
+  pluginName?: string
 }
 
 /**
@@ -28,11 +42,11 @@ export interface EnhanceItem {
  */
 export interface EnhanceOptions {
   /**
-   * Custom import statements to include in the generated module.
+   * Custom imports to include in the generated module.
    *
-   * 生成模块中包含的自定义 import 语句。
+   * 生成模块中包含的自定义导入。
    */
-  imports?: string[]
+  imports?: ClientImport[]
   /**
    * List of `enhanceApp` functions to import and invoke in the generated module.
    *
@@ -42,28 +56,50 @@ export interface EnhanceOptions {
 }
 
 /**
+ * Generates a single import line from a normalized client import.
+ *
+ * 根据规范化后的客户端导入生成单行 import 语句。
+ *
+ * @param item - Client import item / 客户端导入项
+ * @returns Generated import line / 生成的 import 语句
+ */
+function createImportLine(item: ClientImport): string {
+  if (typeof item === 'string')
+    return item.trim()
+
+  const from = JSON.stringify(item.from)
+  if (item.name)
+    return `import { ${item.name} } from ${from}`
+
+  return `import ${from}`
+}
+
+/**
  * Creates a Vite virtual module plugin that generates the
  * `virtual:enhance-app` module on the fly.
  *
  * The generated module imports every plugin's client entry and chains their
- * `enhanceApp(ctx)` calls inside a single default export. Users import this
- * module once in `.vitepress/theme/index.ts` to activate all plugin client
- * side effects.
+ * `enhanceApp(ctx)` calls inside a single default export. Users must await or
+ * return the default export inside `.vitepress/theme/index.ts`.
  *
  * 创建 Vite 虚拟模块插件，动态生成 `virtual:enhance-app` 模块。
  *
- * 生成的模块导入每个插件的客户端入口，并在单个默认导出中链式调用它们的
- * `enhanceApp(ctx)`。用户在 `.vitepress/theme/index.ts` 中导入该模块一次，
- * 即可激活所有插件的客户端副作用。
+ * 生成的模块导入每个插件的客户端入口，并在单个默认导出中顺序调用它们的
+ * `enhanceApp(ctx)`。用户需要在 `.vitepress/theme/index.ts` 中等待或返回该默认导出。
  *
  * @param options - Options describing imports and enhance functions / 描述导入与 enhance 函数的选项
  * @returns A Vite `Plugin` instance / Vite `Plugin` 实例
  * @example
  * `Generated module (conceptual)`:
  * ```ts
- * import { enhanceApp as enhanceApp$0 } from 'vitepress-plugin-foo/client'
- * export default function enhanceApp(ctx) {
- *  enhanceApp$0(ctx)
+ * // plugin: vitepress-plugin-foo
+ * import { enhanceApp as enhanceApp$0 } from "vitepress-plugin-foo/client"
+ * export default async function enhanceApp(ctx) {
+ *   try {
+ *     await enhanceApp$0(ctx)
+ *   } catch (error) {
+ *     throw new Error("[vitepress-tuck] enhanceApp failed for plugin \"vitepress-plugin-foo\"", { cause: error })
+ *   }
  * }
  * ```
  */
@@ -78,17 +114,47 @@ export function virtualEnhanceApp(options: EnhanceOptions): Plugin {
     },
     load(id) {
       if (id === resolveId) {
-        const { imports = [], enhances } = options
-        const importList = [...imports]
+        const { imports = [], enhances = [] } = options
+        const importLines: string[] = []
+
+        const addImport = (line: string) => {
+          if (importLines.includes(line))
+            return
+          importLines.push(line)
+        }
+
+        for (const item of imports) {
+          if (typeof item === 'string') {
+            const line = createImportLine(item)
+            if (line)
+              addImport(line)
+          }
+          else if (item?.from) {
+            addImport(createImportLine(item))
+          }
+        }
+
         const enhanceCode: string[] = []
+        const seenEnhances = new Set<string>()
         let uuid = 0
-        enhances?.forEach(({ moduleName, exportName }) => {
-          // 重命名，避免冲突
+
+        for (const { moduleName, exportName, entry, pluginName } of enhances) {
+          const resolvedPluginName = pluginName ?? moduleName
+          const key = JSON.stringify([entry ?? moduleName, exportName, resolvedPluginName])
+          if (seenEnhances.has(key))
+            continue
+          seenEnhances.add(key)
+
           const alias = `${exportName}$${uuid++}`
-          importList.push(`import { ${exportName} as ${alias} } from '${moduleName}/client'`)
-          enhanceCode.push(`  await ${alias}(ctx)`)
-        })
-        return `${importList.join('\n')}\n\nexport default async function enhanceApp(ctx) {\n${enhanceCode.join('\n')}\n}\n`
+          const specifier = JSON.stringify(entry ?? `${moduleName}/client`)
+          importLines.push(`// plugin: ${resolvedPluginName}`)
+          importLines.push(`import { ${exportName} as ${alias} } from ${specifier}`)
+          enhanceCode.push(`    await ${alias}(ctx)`)
+        }
+
+        const prefix = importLines.length ? `${importLines.join('\n')}\n\n` : ''
+        const body = enhanceCode.length ? `\n${enhanceCode.join('\n')}\n` : ''
+        return `${prefix}export default async function enhanceApp(ctx) {${body}}\n`
       }
     },
   }

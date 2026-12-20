@@ -1,43 +1,82 @@
-import type { ComponentResolver } from 'unplugin-vue-components'
+import type { ComponentResolver, Options as ComponentsOptions } from 'unplugin-vue-components'
 import type { DefaultTheme, UserConfig } from 'vitepress'
-import type { EnhanceOptions } from './builtin-plugins/virtual-enhance-app.js'
-import type { TuckConfig, VitepressPlugin } from './types.js'
-import { isString, partition, toArray } from '@pengzhanbo/utils'
+import type { PluginLifecycleItem } from './builtin-plugins/plugin-lifecycle.js'
+import type { EnhanceItem } from './builtin-plugins/virtual-enhance-app.js'
+import type { ClientImport, TuckConfig, VitepressPlugin } from './types.js'
+
+import { isString } from '@pengzhanbo/utils'
 import { mergeConfig } from 'vitepress'
 import { builtinPlugins } from './builtin-plugins/index.js'
 import { createHooks, mergePluginHooks } from './hooks.js'
+import {
+  assertPluginNames,
+  normalizeClientImports,
+  normalizeComponentResolver,
+  resolveClientEntry,
+  sortPlugins,
+} from './utils.js'
+
+const RESTRICTED_CONFIG_KEYS = new Set([
+  'markdown',
+  'vite',
+  'vue',
+  'components',
+  'plugins',
+  'extends',
+  'buildEnd',
+  'transformHead',
+  'transformHtml',
+  'transformPageData',
+  'postRender',
+])
 
 /**
  * Defines a VitePress configuration with plugin lifecycle management.
  *
  * This is the core function of vitepress-tuck. It accepts a standard VitePress
- * `UserConfig` extended with a `plugins` field, then iterates over every plugin
- * to extract client config, lifecycle hooks, and VitePress config fragments.
+ * `UserConfig` extended with a `plugins` field, then processes every plugin to
+ * extract client config, lifecycle hooks, and configuration fragments without
+ * mutating the input plugin or config objects.
+ *
+ * Plugin processing order:
+ * - Plugins are stably sorted by `enforce` (`pre`, normal, `post`).
+ * - Built-in plugins are appended after user plugins.
+ * - Plugin `config` contributions are merged in plugin order before the user's
+ *   top-level config, so user config takes precedence for overlapping scalars.
  *
  * Hook merging strategy:
- * - **Parallel/concurrent**: `markdown.config`, `buildEnd`, `transformHead` run
- *   via `Promise.all`; `transformHead` results are concatenated.
- * - **Sequential/chained**: `transformHtml`, `transformPageData`, `postRender`
- *   run in order, with each hook receiving the previous hook's result.
+ * - **Parallel/concurrent**: `buildEnd` and plugin `transformHead` hooks run
+ *   via `Promise.all`; the user hook runs after plugin hooks finish.
+ * - **Sequential/chained**: `transformHtml`, `transformPageData` and
+ *   `postRender` run in plugin order, with each hook receiving the previous
+ *   hook's result; the user hook runs last.
+ * - **`markdown.config`**: merged by VitePress's `mergeConfig` in plugin order
+ *   before the user's markdown config, preserving markdown-it registration order.
  *
- * User-provided hooks (from `userConfig`) are appended as the final step of
- * each chain so they always run after plugin hooks. The returned config is a
- * standard VitePress `UserConfig`, fully compatible with native VitePress.
+ * The returned config is a standard VitePress `UserConfig`, fully compatible
+ * with native VitePress.
  *
  * 定义带插件生命周期管理的 VitePress 配置。
  *
  * 这是 vitepress-tuck 的核心函数。它接收一个扩展了 `plugins` 字段的标准
- * VitePress `UserConfig`，然后遍历所有插件，提取 client 配置、生命周期钩子和
- * VitePress 配置片段。
+ * VitePress `UserConfig`，然后处理每个插件，提取客户端配置、生命周期钩子和配置片段，
+ * 且不会修改传入的插件对象或配置对象。
+ *
+ * 插件处理顺序：
+ * - 插件按 `enforce`（`pre`、普通、`post`）稳定排序；
+ * - 内置插件追加在用户插件之后；
+ * - 插件的 `config` 贡献按插件顺序合并，并位于用户顶层配置之前，
+ *   因此重叠的标量字段以用户配置为准。
  *
  * 钩子合并策略：
- * - **并发类**：`markdown.config`、`buildEnd`、`transformHead` 通过 `Promise.all`
- *   并发执行；`transformHead` 的结果会被拼接合并。
- * - **顺序链式类**：`transformHtml`、`transformPageData`、`postRender` 按顺序执行，
- *   每个钩子接收上一个钩子的结果。
+ * - **并发类**：`buildEnd` 与插件 `transformHead` 通过 `Promise.all` 并发执行，
+ *   用户钩子在插件钩子完成后执行；
+ * - **顺序链式类**：`transformHtml`、`transformPageData`、`postRender` 按插件顺序执行，
+ *   每个钩子接收上一个的结果，用户钩子最后执行；
+ * - **`markdown.config`**：交由 VitePress 的 `mergeConfig` 按插件顺序、用户配置在后的
+ *   方式链式合并，保持 markdown-it 的注册顺序。
  *
- * 用户提供的钩子（来自 `userConfig`）作为每条链的最后一步追加，确保始终在
- * 插件钩子之后执行。返回值为标准 VitePress `UserConfig`，完全兼容原生 VitePress。
+ * 返回值为标准 VitePress `UserConfig`，完全兼容原生 VitePress。
  *
  * @param config - VitePress user config with an optional `plugins` field / 带可选 `plugins` 字段的 VitePress 用户配置
  * @returns A standard VitePress `UserConfig` with plugin hooks merged in / 合并了插件钩子的标准 VitePress `UserConfig`
@@ -57,82 +96,120 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
   config: UserConfig<NoInfer<ThemeConfig>> & TuckConfig,
 ): UserConfig<NoInfer<ThemeConfig>> {
   const hooks = createHooks()
-  const { plugins = [], components = {}, ...userConfig } = config
-  let mergedConfig = {} as Partial<UserConfig<NoInfer<ThemeConfig>>>
+  const { plugins = [], components, ...userConfig } = config
 
-  const enhanceApp: Required<EnhanceOptions> = { imports: [], enhances: [] }
-
-  components.resolvers ??= []
+  let mergedConfig = {} as UserConfig<NoInfer<ThemeConfig>>
+  const imports: ClientImport[] = []
+  const enhances: EnhanceItem[] = []
+  const componentResolvers: ComponentResolver[] = []
+  const lifecycleHooks: PluginLifecycleItem[] = []
 
   /**
-   * Iterates a list of plugins, extracting client config, lifecycle hooks, and
-   * VitePress config fragments into the shared accumulators (`hooks`,
-   * `enhanceApp`, `mergedConfig`).
+   * Processes one plugin, collecting client descriptors, hooks, resolvers and
+   * config fragments into the shared accumulators.
    *
-   * 遍历插件列表，将 client 配置、生命周期钩子和 VitePress 配置片段提取到
-   * 共享累加器（`hooks`、`enhanceApp`、`mergedConfig`）中。
+   * 处理单个插件，将客户端描述、钩子、解析器和配置片段收集到共享累加器中。
    *
-   * @param plugins - Plugins to process / 待处理的插件列表
+   * @param plugin - Plugin to process / 待处理插件
    */
-  const processPlugins = (plugins: VitepressPlugin[]) => {
-    plugins.forEach((plugin) => {
-      const { name, client, componentResolver, buildEnd, transformHead, transformHtml, transformPageData, postRender, ...customConfig } = plugin
+  const processPlugin = (plugin: VitepressPlugin) => {
+    const {
+      name,
+      client,
+      componentResolver,
+      buildEnd,
+      transformHead,
+      transformHtml,
+      transformPageData,
+      postRender,
+      config: pluginConfig,
+      markdown,
+      vite,
+      vue,
+      configResolved,
+    } = plugin
 
-      // 注入 client 配置
-      if (client) {
-        client.imports?.length && enhanceApp.imports.push(...client.imports)
-        client.enhance && enhanceApp.enhances.push({
+    const clientEntry = resolveClientEntry(name, client)
+
+    if (client) {
+      if (client.imports?.length || client.styles?.length) {
+        imports.push(...normalizeClientImports(name, client.imports, client.styles))
+      }
+
+      if (client.enhance) {
+        enhances.push({
           moduleName: name,
+          entry: clientEntry,
           exportName: isString(client.enhance) ? client.enhance : 'enhanceApp',
+          pluginName: name,
         })
       }
+    }
 
-      // 注入组件Resolver
-      if (componentResolver)
-        components.resolvers!.push(...normalizeComponentResolver(name, componentResolver))
+    if (componentResolver) {
+      componentResolvers.push(...normalizeComponentResolver(clientEntry, componentResolver))
+    }
 
-      // 提取各种钩子函数
-      if (customConfig.markdown?.config) {
-        hooks.markdownConfig.push(customConfig.markdown.config)
-        delete customConfig.markdown.config
-      }
+    if (buildEnd)
       hooks.buildEnd.push(buildEnd)
+    if (transformHead)
       hooks.transformHead.push(transformHead)
+    if (transformHtml)
       hooks.transformHtml.push(transformHtml)
+    if (transformPageData)
       hooks.transformPageData.push(transformPageData)
+    if (postRender)
       hooks.postRender.push(postRender)
 
-      // 合并 markdown / vite / vue 配置
+    if (configResolved)
+      lifecycleHooks.push({ name, hook: configResolved })
+
+    const customConfig: Partial<UserConfig> = {}
+    if (markdown)
+      customConfig.markdown = { ...markdown }
+    if (vite)
+      customConfig.vite = { ...vite }
+    if (vue)
+      customConfig.vue = { ...vue }
+
+    if (Object.keys(customConfig).length)
       mergedConfig = mergeConfig(mergedConfig, customConfig)
-    })
+
+    if (pluginConfig) {
+      const contribution: Record<string, unknown> = { ...pluginConfig }
+      for (const key of RESTRICTED_CONFIG_KEYS)
+        delete contribution[key]
+
+      if (Object.keys(contribution).length)
+        mergedConfig = mergeConfig(mergedConfig, contribution as Partial<UserConfig>)
+    }
   }
 
-  // 处理外部插件
-  processPlugins(plugins)
+  const userPlugins = sortPlugins(plugins)
+  assertPluginNames(userPlugins)
+  userPlugins.forEach(processPlugin)
 
-  // 处理内置插件
-  processPlugins(builtinPlugins({ enhanceApp, components }))
+  const componentsOptions: ComponentsOptions | undefined = components === false
+    ? undefined
+    : (components !== undefined || componentResolvers.length > 0)
+        ? {
+            ...(components ?? {}),
+            resolvers: [...(components?.resolvers ?? []), ...componentResolvers],
+          }
+        : undefined
 
-  // 合并 userConfig
-  mergedConfig = mergeConfig(mergedConfig, userConfig)
+  const builtinList = builtinPlugins({
+    enhanceApp: { imports, enhances },
+    components: componentsOptions,
+    lifecycle: lifecycleHooks,
+  })
 
-  // 合并钩子
+  assertPluginNames([...userPlugins, ...builtinList])
+  builtinList.forEach(processPlugin)
+
+  mergedConfig = mergeConfig(mergedConfig, userConfig) as UserConfig<NoInfer<ThemeConfig>>
+
   mergePluginHooks(hooks, mergedConfig)
 
   return mergedConfig satisfies UserConfig<NoInfer<ThemeConfig>>
-}
-
-function normalizeComponentResolver(pluginName: string, componentResolver: ComponentResolver | string[] | (string | ComponentResolver)[]): ComponentResolver[] {
-  const [components, resolvers] = partition(toArray(componentResolver), isString) as [string[], ComponentResolver[]]
-
-  components.length && resolvers.push({
-    type: 'component',
-    resolve: (componentName) => {
-      if (components.includes(componentName)) {
-        return { name: componentName, from: `${pluginName}/client` }
-      }
-    },
-  })
-
-  return resolvers
 }

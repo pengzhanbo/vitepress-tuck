@@ -47,13 +47,14 @@ npm install vitepress vitepress-tuck
 
   export default {
     extends: DefaultTheme,
-    enhanceApp(ctx) {
-      enhanceApp(ctx) // [!code ++]
+    async enhanceApp(ctx) {
+      await enhanceApp(ctx) // [!code ++]
     },
   } satisfies Theme
   ```
 
   `virtual:enhance-app` 是一个虚拟模块，`vitepress-tuck` 会自动将插件的客户端代码注入其中，无需手动配置。
+  生成的 `enhanceApp` 是异步函数，请在主题的 `enhanceApp` 中等待或返回它。
 
 - ### TypeScript 支持
 

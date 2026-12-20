@@ -48,13 +48,14 @@ npm install vitepress vitepress-tuck
 
   export default {
     extends: DefaultTheme,
-    enhanceApp(ctx) {
-      enhanceApp(ctx) // [!code ++]
+    async enhanceApp(ctx) {
+      await enhanceApp(ctx) // [!code ++]
     },
   } satisfies Theme
   ```
 
   `virtual:enhance-app` is a virtual module. `vitepress-tuck` automatically injects plugin client code into it — no manual configuration required.
+  The generated `enhanceApp` is async, so make sure to await or return it inside the theme's `enhanceApp`.
 
 - ### TypeScript Support
 

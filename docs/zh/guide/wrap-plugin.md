@@ -92,9 +92,11 @@ import { definePlugin } from 'vitepress-tuck'
 export default definePlugin(() => ({
   name: 'vitepress-plugin-my-plugin',
   client: {
-    imports: [
+    // 可选客户端入口，默认为 `${name}/client`
+    // entry: 'my-plugin/client',
+    styles: [
       // 注入样式
-      'import "my-plugin/style.css"',
+      'my-plugin/style.css',
     ],
     enhance: 'enhanceAppWithMyPlugin',
   },
@@ -135,7 +137,7 @@ import { definePlugin } from 'vitepress-tuck'
 export default definePlugin(() => ({
   name: 'vitepress-plugin-group-icons',
   client: {
-    imports: ['import \'virtual:group-icons.css\''],
+    styles: ['virtual:group-icons.css'],
   },
   markdown: {
     config: (md) => {
