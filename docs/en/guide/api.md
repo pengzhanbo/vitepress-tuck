@@ -190,8 +190,8 @@ export default {
 }
 ```
 
-The generated module is async, runs plugin enhancements sequentially in plugin order, and wraps failures with the
-plugin name. The theme's `enhanceApp` must await or return it so all plugins finish before the app mounts.
+The generated module is async, runs plugin enhancements sequentially in plugin order.
+The theme's `enhanceApp` must await or return it so all plugins finish before the app mounts.
 
 TypeScript support requires adding the type reference:
 

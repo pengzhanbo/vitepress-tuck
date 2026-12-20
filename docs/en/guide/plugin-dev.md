@@ -154,7 +154,7 @@ export function enhanceAppWithMyPlugin({ app }: EnhanceAppContext) {
 }
 ```
 
-The generated module awaits each plugin enhancement sequentially and wraps failures with the plugin name. Users
+The generated module awaits each plugin enhancement sequentially. Users
 must await or return `enhanceApp(ctx)` in their theme entry so all plugins finish before the app mounts.
 
 ### componentResolver

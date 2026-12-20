@@ -140,7 +140,7 @@ export function virtualEnhanceApp(options: EnhanceOptions): Plugin {
 
         for (const { moduleName, exportName, entry, pluginName } of enhances) {
           const resolvedPluginName = pluginName ?? moduleName
-          const key = `${entry ?? moduleName}:${exportName}:${resolvedPluginName}`
+          const key = JSON.stringify([entry ?? moduleName, exportName, resolvedPluginName])
           if (seenEnhances.has(key))
             continue
           seenEnhances.add(key)

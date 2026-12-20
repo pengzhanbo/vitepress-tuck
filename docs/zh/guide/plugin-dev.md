@@ -146,7 +146,7 @@ export function enhanceAppWithMyPlugin({ app }: EnhanceAppContext) {
 }
 ```
 
-生成的模块会按插件顺序依次等待每个增强函数，并在出错时附带插件名称。用户必须在主题入口中等待或返回 `enhanceApp(ctx)`，确保所有插件在应用挂载前完成初始化。
+生成的模块会按插件顺序依次等待每个增强函数。用户必须在主题入口中等待或返回 `enhanceApp(ctx)`，确保所有插件在应用挂载前完成初始化。
 
 ### componentResolver
 
