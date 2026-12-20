@@ -225,10 +225,10 @@ describe('mermaid 插件工厂', () => {
     expect(plugin.vite!.plugins!.length).toBeGreaterThan(0)
   })
 
-  it('vite.optimizeDeps.include 应含 mermaid/dist/mermaid.esm.min.mjs', () => {
+  it('vite.optimizeDeps.include 应含 mermaid', () => {
     // 验证 optimizeDeps 中预构建 mermaid ESM 产物
     const plugin = mermaid()
-    expect(plugin.vite?.optimizeDeps?.include).toContain('mermaid/dist/mermaid.esm.min.mjs')
+    expect(plugin.vite?.optimizeDeps?.include).toContain('mermaid')
   })
 
   it('vite.ssr.noExternal 应含 vitepress-plugin-mermaid-tuck', () => {

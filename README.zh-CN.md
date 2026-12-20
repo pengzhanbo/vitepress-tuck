@@ -64,13 +64,13 @@ import DefaultTheme from 'vitepress/theme'
 
 export default {
   extends: DefaultTheme,
-  enhanceApp(ctx) {
-    enhanceApp(ctx)
+  async enhanceApp(ctx) {
+    await enhanceApp(ctx)
   },
 } satisfies Theme
 ```
 
-`virtual:enhance-app` 是 `vitepress-tuck` 内置的虚拟模块，会自动收集并合并所有插件的客户端配置。
+`virtual:enhance-app` 是 `vitepress-tuck` 内置的虚拟模块，会自动收集并合并所有插件的客户端配置。生成的 `enhanceApp` 是异步函数，请务必在主题的 `enhanceApp` 中等待或返回它。
 
 > TypeScript 项目需要在 `tsconfig.json` 中添加类型引用：
 >
@@ -85,8 +85,9 @@ export default {
 ### 自动组件导入
 
 `vitepress-tuck` 内置集成了 [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) 插件
-为 `.vue` 和 `.md` 文件提供自动按需组件导入能力，无需手动 import 或注册组件。
-插件可通过 `componentResolver` 字段声明提供的 Vue 组件，用户在 Markdown 或 Vue 文件中直接使用组件名即可。
+为 `.vue` 和 `.md` 文件提供自动按需组件导入能力。插件可通过 `componentResolver` 字段声明提供的 Vue 组件，
+用户在 Markdown 或 Vue 文件中直接使用组件名即可。仅当传入 `components` 选项或至少一个插件声明
+`componentResolver` 时才会注入内置插件；默认不扫描用户目录（`dirs: []`）。传入 `components: false` 可完全关闭。
 
 可通过 `components` 选项自定义行为：
 
@@ -98,6 +99,7 @@ export default defineConfig({
   components: {
     // 任意 unplugin-vue-components 选项，例如：
     dirs: ['src/components'],
+    // dts: false, // 关闭类型声明生成
   },
   plugins: [],
 })
@@ -217,12 +219,15 @@ import { definePlugin } from 'vitepress-tuck'
 
 export default definePlugin((options?: MyPluginOptions) => ({
   name: 'vitepress-plugin-example',
+  // 可选排序：'pre' | 'post'
+  enforce: 'post',
 
   // 客户端配置：自动注入到 virtual:enhance-app
   client: {
-    imports: [
-      'import "vitepress-plugin-example/style.css"',
-    ],
+    // 可选客户端入口，默认为 `${name}/client`
+    // entry: 'vitepress-plugin-example/client',
+    styles: ['vitepress-plugin-example/style.css'],
+    imports: [{ from: 'some-package/client', name: 'setup' }],
     enhance: 'enhanceAppWithExample',
   },
 
@@ -271,7 +276,7 @@ import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-i
 export default definePlugin(() => ({
   name: 'vitepress-plugin-group-icons',
   client: {
-    imports: ['import \'virtual:group-icons.css\''],
+    styles: ['virtual:group-icons.css'],
   },
   markdown: {
     config: (md) => {

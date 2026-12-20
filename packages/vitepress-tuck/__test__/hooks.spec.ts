@@ -15,7 +15,6 @@ describe('createHooks', () => {
     expect(hooks.transformHtml).toEqual([])
     expect(hooks.transformPageData).toEqual([])
     expect(hooks.postRender).toEqual([])
-    expect(hooks.markdownConfig).toEqual([])
   })
 
   it('should return independent hook arrays', () => {
@@ -45,49 +44,6 @@ describe('mergePluginHooks', () => {
     expect(config.transformPageData).toBeUndefined()
     expect(config.postRender).toBeUndefined()
     expect(config.markdown?.config).toBeUndefined()
-  })
-
-  // ---- markdownConfig ----
-
-  it('should execute markdown.config hooks in parallel', async () => {
-    const hooks = createHooks()
-    const callOrder: number[] = []
-
-    hooks.markdownConfig.push(
-      async () => { callOrder.push(1) },
-      async () => { callOrder.push(2) },
-    )
-
-    const config: any = {}
-    mergePluginHooks(hooks, config)
-
-    expect(config.markdown.config).toBeDefined()
-    const fakeMd = {}
-    await config.markdown.config(fakeMd)
-    // Both hooks should have been called (order not guaranteed due to Promise.all)
-    expect(callOrder).toContain(1)
-    expect(callOrder).toContain(2)
-  })
-
-  it('should execute user markdown.config alongside plugin hooks', async () => {
-    const hooks = createHooks()
-    const callOrder: number[] = []
-
-    hooks.markdownConfig.push(
-      async () => { callOrder.push(1) },
-    )
-
-    const config: any = {
-      markdown: {
-        config: async () => { callOrder.push(2) },
-      },
-    }
-    mergePluginHooks(hooks, config)
-
-    const fakeMd = {}
-    await config.markdown.config(fakeMd)
-    expect(callOrder).toContain(1)
-    expect(callOrder).toContain(2)
   })
 
   // ---- buildEnd ----
@@ -397,18 +353,160 @@ describe('mergePluginHooks', () => {
   it('should merge multiple hook types at once', () => {
     const hooks = createHooks()
     hooks.buildEnd.push(async () => {})
-    hooks.markdownConfig.push(async () => {})
     hooks.transformHtml.push(async (code: string) => code)
 
     const config: any = {}
     mergePluginHooks(hooks, config)
 
     expect(config.buildEnd).toBeDefined()
-    expect(config.markdown?.config).toBeDefined()
     expect(config.transformHtml).toBeDefined()
     // Types without hooks should remain undefined
     expect(config.transformHead).toBeUndefined()
     expect(config.transformPageData).toBeUndefined()
     expect(config.postRender).toBeUndefined()
+    expect(config.markdown?.config).toBeUndefined()
+  })
+
+  it('should leave user hooks untouched when plugin hook arrays are empty', () => {
+    const hooks = createHooks()
+    const userBuildEnd = async () => {}
+    const userTransformHtml = async (code: string) => code
+    const config: any = {
+      buildEnd: userBuildEnd,
+      transformHtml: userTransformHtml,
+    }
+
+    mergePluginHooks(hooks, config)
+
+    expect(config.buildEnd).toBe(userBuildEnd)
+    expect(config.transformHtml).toBe(userTransformHtml)
+  })
+
+  it('should execute buildEnd plugin hooks before the user hook', async () => {
+    const hooks = createHooks()
+    const order: string[] = []
+    hooks.buildEnd.push(
+      async () => {
+        await new Promise(resolve => setTimeout(resolve, 10))
+        order.push('plugin')
+      },
+    )
+    const config: any = {
+      buildEnd: async () => { order.push('user') },
+    }
+    mergePluginHooks(hooks, config)
+
+    await config.buildEnd({})
+    expect(order).toEqual(['plugin', 'user'])
+  })
+
+  it('should forward all transformHead arguments and run user hook last', async () => {
+    const hooks = createHooks()
+    const order: string[] = []
+    const received: unknown[][] = []
+    hooks.transformHead.push(
+      async (...args: any[]) => {
+        order.push('plugin-a')
+        received.push(args)
+        return [['meta', { name: 'a', content: '1' }] as any]
+      },
+      async (...args: any[]) => {
+        order.push('plugin-b')
+        received.push(args)
+        return [['meta', { name: 'b', content: '2' }] as any]
+      },
+    )
+    const config: any = {
+      transformHead: async (...args: any[]) => {
+        order.push('user')
+        received.push(args)
+        return [['meta', { name: 'user', content: 'u' }] as any]
+      },
+    }
+    mergePluginHooks(hooks, config)
+
+    const ctx = { page: 'index.md', siteConfig: {}, siteData: {}, pageData: {} }
+    const result = await config.transformHead(ctx)
+    expect(order).toEqual(['plugin-a', 'plugin-b', 'user'])
+    expect(received).toEqual([[ctx], [ctx], [ctx]])
+    expect(result.map((item: any) => item[1].name)).toEqual(['a', 'b', 'user'])
+  })
+
+  it('should forward all transformPageData arguments and run user hook last', async () => {
+    const hooks = createHooks()
+    const order: string[] = []
+    const receivedCtxs: unknown[] = []
+    hooks.transformPageData.push(async (data: any, ctx: any) => {
+      order.push('plugin')
+      receivedCtxs.push(ctx)
+      return { ...data, plugin: true }
+    })
+    const config: any = {
+      transformPageData: async (data: any, ctx: any) => {
+        order.push('user')
+        receivedCtxs.push(ctx)
+        return { ...data, user: true }
+      },
+    }
+    mergePluginHooks(hooks, config)
+
+    const ctx = { siteConfig: {} }
+    const result = await config.transformPageData({ title: 'Test' }, ctx)
+    expect(order).toEqual(['plugin', 'user'])
+    expect(receivedCtxs).toEqual([ctx, ctx])
+    expect(result).toEqual({ title: 'Test', plugin: true, user: true })
+  })
+
+  it('should forward all transformHtml arguments and run user hook last', async () => {
+    const hooks = createHooks()
+    const order: string[] = []
+    const received: unknown[][] = []
+    hooks.transformHtml.push(async (...args: any[]) => {
+      order.push('plugin')
+      received.push(args)
+      return `${args[0]}-plugin`
+    })
+    const config: any = {
+      transformHtml: async (...args: any[]) => {
+        order.push('user')
+        received.push(args)
+        return `${args[0]}-user`
+      },
+    }
+    mergePluginHooks(hooks, config)
+
+    const ctx = { page: 'index.md' }
+    const result = await config.transformHtml('hello', 'index.html', ctx)
+    expect(order).toEqual(['plugin', 'user'])
+    expect(received).toEqual([
+      ['hello', 'index.html', ctx],
+      ['hello-plugin', 'index.html', ctx],
+    ])
+    expect(result).toBe('hello-plugin-user')
+  })
+
+  it('should forward all postRender arguments and run user hook last', async () => {
+    const hooks = createHooks()
+    const order: string[] = []
+    const received: unknown[] = []
+    hooks.postRender.push(async (...args: any[]) => {
+      order.push('plugin')
+      received.push(args[0])
+      return { ...args[0], plugin: true }
+    })
+    const config: any = {
+      postRender: async (...args: any[]) => {
+        order.push('user')
+        received.push(args[0])
+        return { ...args[0], user: true }
+      },
+    }
+    mergePluginHooks(hooks, config)
+
+    const ctx = { content: 'hello' }
+    const result = await config.postRender(ctx)
+    expect(order).toEqual(['plugin', 'user'])
+    expect(received).toEqual([ctx, { content: 'hello', plugin: true }])
+    expect(result).toEqual({ content: 'hello', plugin: true, user: true })
   })
 })

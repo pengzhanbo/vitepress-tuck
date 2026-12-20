@@ -33,28 +33,32 @@ interface TuckConfig {
 
   /**
    * Options for the unplugin-vue-components plugin.
+   * Set to `false` to disable automatic component injection.
    *
    * @see - https://github.com/unplugin/unplugin-vue-components
    */
-  components?: ComponentsOptions
+  components?: ComponentsOptions | false
 }
 ```
 
 #### Return Value
 
-Returns the merged and complete VitePress `UserConfig` object.
+Returns the merged and complete VitePress `UserConfig` object without mutating the input plugin or config objects.
 
 #### How It Works
 
-1. Iterates through the `plugins` array, merging each plugin's `markdown`, `vite`, `vue` and other configurations.
-2. Collects all hooks (`buildEnd`, `transformHead`, `transformHtml`, `transformPageData`, `postRender`)
-   and merges them according to their respective strategies:
-   - `markdown.config`, `buildEnd` → concurrent execution
-   - `transformHead` → concurrent execution with result merging
-   - `transformHtml`, `transformPageData`, `postRender` → sequential execution, chained
-3. Injects the `client` configuration from plugins into the built-in `virtual-enhance-app` virtual module.
-4. Collects `componentResolver` declarations from plugins into the built-in `unplugin-vue-components` resolver list.
-5. Finally merges the user's own configuration.
+1. Validates plugin names (non-empty and unique) and stably sorts plugins by `enforce` (`pre` → normal → `post`).
+2. Iterates through the `plugins` array, collecting `client` descriptors, `componentResolver` entries, lifecycle hooks, and configuration fragments. Plugin objects and user config objects are never mutated.
+3. Merges each plugin's `markdown`, `vite`, `vue`, and optional `config` contributions in plugin order, then merges the user's top-level configuration last (user config wins for overlapping scalar fields).
+4. Collects defined hooks (`buildEnd`, `transformHead`, `transformHtml`, `transformPageData`, `postRender`) and merges them according to their strategies:
+   - `markdown.config` / `markdown.preConfig`: chained sequentially by VitePress's `mergeConfig` in plugin order, with user config last
+   - `buildEnd`: plugin hooks run concurrently, then the user hook runs last
+   - `transformHead`: plugin hooks run concurrently with results concatenated in plugin order, then the user hook runs last
+   - `transformHtml`, `transformPageData`, `postRender`: sequential and chained in plugin order, with the user hook last
+   - Hooks are only wrapped when at least one plugin provides that hook.
+5. Injects the `client` configuration from plugins into the built-in `virtual:enhance-app` virtual module. `client.entry` defaults to `${name}/client`.
+6. Collects `componentResolver` declarations into the built-in `unplugin-vue-components` resolver list when needed.
+7. Runs plugin `configResolved` hooks (when any) through the built-in lifecycle Vite plugin.
 
 ---
 
@@ -83,56 +87,70 @@ function definePlugin<T>(
 Type definition for plugin objects:
 
 ```ts
+type ClientImport = string | { from: string; name?: string }
+
 interface VitepressPlugin extends Pick<
   UserConfig,
   'markdown' | 'vite' | 'vue' | 'buildEnd' | 'transformHead' | 'transformHtml' | 'transformPageData' | 'postRender'
 > {
   /**
-   * Plugin name (required, for identification and debugging)
+   * Plugin name (required, non-empty and unique)
    */
   name: string
+
+  /**
+   * Plugin processing order: 'pre' | 'post' (default: normal)
+   */
+  enforce?: 'pre' | 'post'
 
   /**
    * Client configuration, automatically injected into virtual:enhance-app
    */
   client?: {
     /**
-     * Custom import statement list
-     *
-     * @example
-     * ```ts
-     * imports: ['import "my-plugin/style.css"']
-     * ```
+     * Client entry module specifier. Defaults to `${name}/client`.
      */
-    imports?: string[]
+    entry?: string
+
+    /**
+     * Custom imports. Raw strings are supported for compatibility;
+     * object entries are generated safely.
+     */
+    imports?: ClientImport[]
+
+    /**
+     * Side-effect style imports (shorthand for `{ from }` entries in `imports`).
+     */
+    styles?: string[]
 
     /**
      * Client-side enhance function name.
      * - Not set: no enhanceApp function is injected
      * - true: default function name is `enhanceApp`
      * - string: the specified function name
-     *
-     * @example
-     * ```ts
-     * enhance: 'enhanceAppWithMyPlugin'
-     * ```
      */
     enhance?: string | boolean
   }
 
   /**
    * Component resolvers for unplugin-vue-components auto-import.
-   *
-   * - String array: declared component names are resolved from `<plugin-name>/client`
-   * - ComponentResolver object: custom resolve logic
-   *
-   * @example
-   * ```ts
-   * // Simple form
-   * componentResolver: ['MyComponent', 'OtherComponent']
-   * ```
+   * String entries resolve from the plugin client entry.
    */
-  componentResolver?: string[] | ComponentResolver
+  componentResolver?: ComponentResolver | string[] | (string | ComponentResolver)[]
+
+  /**
+   * Additional VitePress config contributed by the plugin.
+   * Merged before user config; special fields handled by vitepress-tuck are excluded.
+   */
+  config?: Partial<Omit<
+    UserConfig,
+    'markdown' | 'vite' | 'vue' | 'buildEnd' | 'transformHead' | 'transformHtml' | 'transformPageData' | 'postRender' | 'extends'
+  >>
+
+  /**
+   * Called once after Vite resolves the final config.
+   */
+  configResolved?: (config: ViteResolvedConfig) => Awaitable<void>
 }
 ```
 
@@ -143,11 +161,13 @@ interface VitepressPlugin extends Pick<
 | `markdown`          | `UserConfig['markdown']`          | Markdown-related configuration, commonly used with `markdown.config` to register markdown-it plugins |
 | `vite`              | `UserConfig['vite']`              | Vite configuration, for registering Vite plugins and optimization options                            |
 | `vue`               | `UserConfig['vue']`               | Vue application-level configuration                                                                  |
-| `buildEnd`          | `UserConfig['buildEnd']`          | Build completion hook (concurrent)                                                                   |
-| `transformHead`     | `UserConfig['transformHead']`     | HTML head transform hook (concurrent, results merged)                                                |
-| `transformHtml`     | `UserConfig['transformHtml']`     | HTML content transform hook (sequential, chained)                                                    |
-| `transformPageData` | `UserConfig['transformPageData']` | Page data transform hook (sequential, chained)                                                       |
-| `postRender`        | `UserConfig['postRender']`        | Post-render hook (sequential, chained)                                                               |
+| `config`            | `Partial<UserConfig>`             | Additional VitePress config contributed by the plugin, merged before user config                     |
+| `buildEnd`          | `UserConfig['buildEnd']`          | Build completion hook (plugins concurrent, user hook last)                                           |
+| `transformHead`     | `UserConfig['transformHead']`     | HTML head transform hook (plugins concurrent + merged in order, user hook last)                      |
+| `transformHtml`     | `UserConfig['transformHtml']`     | HTML content transform hook (sequential, chained, user hook last)                                    |
+| `transformPageData` | `UserConfig['transformPageData']` | Page data transform hook (sequential, chained, user hook last)                                       |
+| `postRender`        | `UserConfig['postRender']`        | Post-render hook (sequential, chained, user hook last)                                               |
+| `configResolved`    | `(config: ViteResolvedConfig) => Awaitable<void>` | Lifecycle hook after Vite resolves the final config                                |
 
 ---
 
@@ -156,7 +176,7 @@ interface VitepressPlugin extends Pick<
 `virtual:enhance-app` is a virtual module provided by `vitepress-tuck`.
 It automatically collects all plugins' `client` configurations and generates the corresponding code.
 
-Import it in the theme entry:
+Import it in the theme entry and await or return it:
 
 ```ts [.vitepress/theme/index.ts]
 import enhanceApp from 'virtual:enhance-app'
@@ -164,11 +184,14 @@ import DefaultTheme from 'vitepress/theme'
 
 export default {
   extends: DefaultTheme,
-  enhanceApp(ctx) {
-    enhanceApp(ctx)
+  async enhanceApp(ctx) {
+    await enhanceApp(ctx)
   },
 }
 ```
+
+The generated module is async, runs plugin enhancements sequentially in plugin order, and wraps failures with the
+plugin name. The theme's `enhanceApp` must await or return it so all plugins finish before the app mounts.
 
 TypeScript support requires adding the type reference:
 
@@ -185,13 +208,14 @@ TypeScript support requires adding the type reference:
 ### Built-in Plugin: auto-components
 
 `vitepress-tuck` integrates [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) as
-a built-in plugin, providing automatic on-demand component importing. This plugin is enabled by default — no manual registration required.
+a built-in plugin, providing automatic on-demand component importing.
 
 #### Default Behavior
 
-- Scans `.vue` and `.md` files for component usage
-- Generates type declarations at `node_modules/.vite/components.d.ts`
-- Automatically collects `componentResolver` declarations from all plugins
+- Injected only when `components` options are provided or at least one plugin declares `componentResolver`
+- Does not scan user directories by default (`dirs: []`); plugin `componentResolver` declarations are merged with user options
+- Generates type declarations at `node_modules/.vite/components.d.ts` (configurable via `components.dts`)
+- Set `components: false` to disable automatic component injection entirely
 
 #### Custom Configuration
 
@@ -206,6 +230,7 @@ export default defineConfig({
     dirs: ['src/components'],
     // Use directory as namespace
     directoryAsNamespace: true,
+    // dts: false, // Disable type declarations
     // Other unplugin-vue-components options...
   },
   plugins: [],

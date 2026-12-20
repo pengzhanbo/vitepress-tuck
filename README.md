@@ -67,13 +67,13 @@ import DefaultTheme from 'vitepress/theme'
 
 export default {
   extends: DefaultTheme,
-  enhanceApp(ctx) {
-    enhanceApp(ctx)
+  async enhanceApp(ctx) {
+    await enhanceApp(ctx)
   },
 } satisfies Theme
 ```
 
-`virtual:enhance-app` is a virtual module provided by `vitepress-tuck` that automatically collects and merges all plugins' client configurations.
+`virtual:enhance-app` is a virtual module provided by `vitepress-tuck` that automatically collects and merges all plugins' client configurations. The generated `enhanceApp` is async, so always await or return it inside the theme's `enhanceApp`.
 
 > For TypeScript support, add type references in `tsconfig.json`:
 >
@@ -88,9 +88,11 @@ export default {
 ### Auto Components
 
 `vitepress-tuck` integrates [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) as
-a built-in plugin, enabling automatic on-demand component importing for `.vue` and `.md` files — no manual import
-or registration required. Plugins can declare their Vue components via the `componentResolver` field,
-and users can use them directly in Markdown or Vue files.
+a built-in plugin, enabling automatic on-demand component importing for `.vue` and `.md` files.
+Plugins can declare their Vue components via the `componentResolver` field, and users can use them directly in
+Markdown or Vue files. The built-in plugin is only injected when `components` options are provided or at least one
+plugin declares `componentResolver`; it does not scan user directories by default (`dirs: []`). Set
+`components: false` to disable it entirely.
 
 You can customize the behavior via the `components` option:
 
@@ -102,6 +104,7 @@ export default defineConfig({
   components: {
     // Any unplugin-vue-components options, e.g.:
     dirs: ['src/components'],
+    // dts: false, // Disable type declarations
   },
   plugins: [],
 })
@@ -221,12 +224,15 @@ import { definePlugin } from 'vitepress-tuck'
 
 export default definePlugin((options?: MyPluginOptions) => ({
   name: 'vitepress-plugin-example',
+  // Optional ordering: 'pre' | 'post'
+  enforce: 'post',
 
   // Client configuration: auto-injected into virtual:enhance-app
   client: {
-    imports: [
-      'import "vitepress-plugin-example/style.css"',
-    ],
+    // Optional client entry; defaults to `${name}/client`
+    // entry: 'vitepress-plugin-example/client',
+    styles: ['vitepress-plugin-example/style.css'],
+    imports: [{ from: 'some-package/client', name: 'setup' }],
     enhance: 'enhanceAppWithExample',
   },
 
@@ -275,7 +281,7 @@ import { groupIconMdPlugin, groupIconVitePlugin } from 'vitepress-plugin-group-i
 export default definePlugin(() => ({
   name: 'vitepress-plugin-group-icons',
   client: {
-    imports: ['import \'virtual:group-icons.css\''],
+    styles: ['virtual:group-icons.css'],
   },
   markdown: {
     config: (md) => {

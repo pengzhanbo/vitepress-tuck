@@ -44,8 +44,7 @@ export function useMermaidRender(graph: Ref<string>) {
 
   async function renderMermaid(): Promise<void> {
     loaded.value = false
-    // @ts-expect-error use esm module
-    const { default: mermaid } = (await import(/* webpackChunkName: "mermaid" */ 'mermaid/dist/mermaid.esm.min.mjs')) as typeof import('mermaid')
+    const { default: mermaid } = await import(/* webpackChunkName: "mermaid" */ 'mermaid')
 
     mermaid.initialize({
       securityLevel: 'loose',

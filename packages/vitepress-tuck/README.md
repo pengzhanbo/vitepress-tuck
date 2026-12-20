@@ -51,11 +51,13 @@ import DefaultTheme from 'vitepress/theme'
 
 export default {
   extends: DefaultTheme,
-  enhanceApp(ctx) {
-    enhanceApp(ctx)
+  async enhanceApp(ctx) {
+    await enhanceApp(ctx)
   },
 } satisfies Theme
 ```
+
+> The generated `enhanceApp` is async and runs plugin enhancements sequentially. Always await or return it inside your theme's `enhanceApp` so every plugin finishes before the app mounts.
 
 ## Plugin Development
 
@@ -67,9 +69,13 @@ import { definePlugin } from 'vitepress-tuck'
 
 export default definePlugin((options?: MyPluginOptions) => ({
   name: 'vitepress-plugin-my-plugin',
+  // Optional ordering: 'pre' | 'post' (defaults to normal)
+  enforce: 'post',
   // Client configuration of the plugin, used to inject into the client config file
   client: {
-    imports: [], // Modules that the client needs to import, e.g., style files
+    entry: 'vitepress-plugin-my-plugin/client', // Optional, defaults to `${name}/client`
+    styles: ['vitepress-plugin-my-plugin/style.css'], // Side-effect style imports
+    imports: [{ from: 'some-package/client', name: 'setup' }], // Legacy raw strings are still supported
     enhance: 'enhanceAppWithMyPlugin', // Named export of the client enhancement function
   },
   markdown: {
@@ -82,6 +88,12 @@ export default definePlugin((options?: MyPluginOptions) => ({
     // Configure vite here
     plugins: [myVitePlugin(options?.viteOptions)]
   },
+  // Additional VitePress config contributed by the plugin (merged before user config)
+  config: {
+    head: [['meta', { name: 'my-plugin', content: 'enabled' }]],
+  },
+  // Called after Vite resolves the final config
+  configResolved(viteConfig) {},
   // Other vitepress related hooks
   buildEnd: () => {},
   transformHead: () => {},
@@ -90,6 +102,8 @@ export default definePlugin((options?: MyPluginOptions) => ({
   postRender: () => {},
 }))
 ```
+
+The plugin `name` must be a non-empty and unique string across all plugins. `client.entry` defaults to `${name}/client`, so the package name and plugin name can stay decoupled.
 
 When a plugin needs to provide components or other client code:
 
@@ -117,7 +131,8 @@ export function enhanceAppWithMyPlugin({ app }: EnhanceAppContext) {
 `vitepress-tuck` will check the `client` configuration and automatically inject the code into `virtual:enhance-app`.
 
 When a plugin provides Vue components that should be auto-imported, declare them via the `componentResolver` field.
-The simplest form is an array of component names — they will be resolved from `<plugin-name>/client`:
+The simplest form is an array of component names — they will be resolved from the plugin client entry
+(`client.entry`, or `<plugin-name>/client` by default):
 
 ```ts
 import { definePlugin } from 'vitepress-tuck'
@@ -158,8 +173,10 @@ export default definePlugin(() => ({
 a built-in plugin, enabling automatic on-demand component importing for `.vue` and `.md` files.
 You no longer need to manually import and register components.
 
-By default, the built-in plugin scans `.vue` and `.md` files and generates type declarations
-at `node_modules/.vite/components.d.ts`. You can customize the behavior via the `components` option:
+The built-in plugin is only injected when you provide `components` options or at least one plugin declares
+`componentResolver`. By default it does not scan user directories (`dirs: []`), only resolving components declared
+by plugins, and generates type declarations at `node_modules/.vite/components.d.ts`. Set `components: false` to
+disable automatic component injection entirely:
 
 ```ts
 // .vitepress/config.ts
@@ -170,6 +187,7 @@ export default defineConfig({
     // Any unplugin-vue-components options, e.g.:
     dirs: ['src/components'],
     directoryAsNamespace: true,
+    // dts: false, // Disable type declarations
   },
   plugins: [],
 })
@@ -177,3 +195,21 @@ export default defineConfig({
 
 When a plugin provides Vue components, it can declare them via the `componentResolver` field so that they
 are automatically resolved by `unplugin-vue-components` — see [Plugin Development](#plugin-development).
+
+## Built-in Plugins and Version Support
+
+- `virtual:enhance-app` — always included; generates the client enhancement module from plugin `client` descriptors.
+- `auto-components` — injected on demand as described above; can be disabled with `components: false`.
+- `vitepress-tuck:lifecycle` — injected only when plugins declare `configResolved`.
+
+This package and its plugin ecosystem target VitePress `^2.0.0-alpha.21` (see the workspace catalog for the exact peer range).
+
+## Migration Notes
+
+- **`virtual:enhance-app` is async**: always `await` or `return` it from the theme's `enhanceApp(ctx)`.
+- **Plugin names are validated**: `name` must be non-empty and unique across all plugins (including built-ins); duplicates throw during `defineConfig`.
+- **Client imports**: raw `client.imports` strings are still supported, but prefer object entries (`{ from, name? }`) or `client.styles`.
+- **Client entry**: `client.entry` defaults to `${name}/client`; set it explicitly when the plugin name differs from the package name.
+- **SSR noExternal**: core no longer hardcodes `vitepress-plugin-toolkit` in `ssr.noExternal`; plugins whose client entry imports `vitepress-plugin-toolkit/client` must declare their own package in `vite.ssr.noExternal`.
+- **Auto components**: `auto-components` is now injected only when `components` options are provided or a plugin declares `componentResolver`. Its default `dirs` is now `[]`; pass `dirs` explicitly if you relied on scanning user directories. Use `components: false` to disable it.
+- **Hooks**: hooks are only wrapped when a plugin provides them; user hooks always run last. `markdown.config` / `markdown.preConfig` are chained sequentially in plugin order. `transformHead` receives the full VitePress context object.

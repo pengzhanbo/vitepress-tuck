@@ -9,9 +9,9 @@ describe('icons 插件工厂 - 基础结构', () => {
     expect(plugin.name).toBe('vitepress-plugin-icons')
   })
 
-  it('client.imports 包含 style.css 导入', () => {
+  it('client.styles 包含 style.css 导入', () => {
     const plugin = icons() as any
-    expect(plugin.client.imports).toContain(`import 'vitepress-plugin-icons/style.css'`)
+    expect(plugin.client.styles).toContain('vitepress-plugin-icons/style.css')
   })
 
   it('markdown.config 为函数', () => {

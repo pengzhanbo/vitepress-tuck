@@ -9,10 +9,10 @@ import { stepsMarkdownPlugin } from './markdown.js'
  *
  * The plugin registers the `::: steps` markdown container via
  * `stepsMarkdownPlugin` and injects the required client-side stylesheet
- * (`vitepress-plugin-steps/style.css`) through the `client.imports` hook.
+ * (`vitepress-plugin-steps/style.css`) through the `client.styles` field.
  *
  * 该插件通过 `stepsMarkdownPlugin` 注册 `::: steps` markdown 容器，
- * 并通过 `client.imports` 钩子注入所需的客户端样式表
+ * 并通过 `client.styles` 字段注入所需的客户端样式表
  * （`vitepress-plugin-steps/style.css`）。
  *
  * @example
@@ -28,7 +28,7 @@ import { stepsMarkdownPlugin } from './markdown.js'
 export const steps = definePlugin(() => ({
   name: 'vitepress-plugin-steps',
   client: {
-    imports: [`import 'vitepress-plugin-steps/style.css'`],
+    styles: ['vitepress-plugin-steps/style.css'],
   },
   markdown: {
     config: (md) => {

@@ -34,7 +34,7 @@ describe('steps plugin (definePlugin)', () => {
     const plugin = steps()
     expect(plugin.name).toBe('vitepress-plugin-steps')
     expect(plugin.client).toBeDefined()
-    expect(plugin.client?.imports).toBeDefined()
+    expect(plugin.client?.styles).toContain('vitepress-plugin-steps/style.css')
     expect(plugin.markdown).toBeDefined()
     expect(typeof plugin.markdown?.config).toBe('function')
   })
