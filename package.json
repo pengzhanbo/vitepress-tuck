@@ -31,7 +31,6 @@
     "@pengzhanbo/stylelint-config": "catalog:dev",
     "@tsdown/css": "catalog:dev",
     "@types/markdown-it": "catalog:dev",
-    "@types/markdown-it-container": "catalog:dev",
     "@types/node": "catalog:dev",
     "@types/picomatch": "catalog:dev",
     "@types/qrcode": "catalog:dev",

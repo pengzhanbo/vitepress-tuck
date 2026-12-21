@@ -36,7 +36,6 @@ catalogs:
     '@pengzhanbo/stylelint-config': ^2.15.3
     '@tsdown/css': ^0.23.10
     '@types/markdown-it': ^14.2.0
-    '@types/markdown-it-container': ^4.0.1
     '@types/node': ^26.6.12
     '@types/picomatch': ^4.0.3
     '@types/qrcode': ^1.5.6
@@ -72,6 +71,7 @@ catalogs:
 
   prod:
     '@floating-ui/vue': ^2.0.2
+    '@mdit/plugin-container': ^2.2.0
     '@mdit/plugin-inline-rule': ^2.2.5
     '@pengzhanbo/utils': ^3.12.0
     '@stackblitz/sdk': ^1.11.1
@@ -81,7 +81,6 @@ catalogs:
     destr: ^2.0.5
     gray-matter: ^4.0.3
     local-pkg: ^2.0.0
-    markdown-it-container: ^4.0.0
     mermaid: ^13.0.0
     picomatch: ^4.0.7
     qrcode: ^1.5.4

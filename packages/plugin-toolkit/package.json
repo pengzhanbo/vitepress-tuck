@@ -46,10 +46,10 @@
     "vue": "^3.5.0"
   },
   "dependencies": {
+    "@mdit/plugin-container": "catalog:prod",
     "@pengzhanbo/utils": "catalog:prod",
     "@vueuse/core": "catalog:prod",
     "ansis": "catalog:prod",
-    "markdown-it-container": "catalog:prod",
     "picomatch": "catalog:prod"
   },
   "publishConfig": {

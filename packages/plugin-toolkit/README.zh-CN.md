@@ -53,7 +53,7 @@ Markdown 中使用：
 
 #### `createContainerPlugin(md, type, options?)`
 
-基于 `markdown-it-container` 创建自定义容器插件。内容由 markdown-it 正常处理。
+基于 `@mdit/plugin-container` 创建自定义容器插件。内容由 markdown-it 正常处理。
 
 ```ts
 import { createContainerPlugin } from 'vitepress-plugin-toolkit'

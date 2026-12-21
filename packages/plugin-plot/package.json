@@ -42,8 +42,8 @@
     "vue": "^3.5.0"
   },
   "dependencies": {
+    "@mdit/plugin-inline-rule": "catalog:prod",
     "@vueuse/core": "catalog:prod",
-    "vitepress-plugin-toolkit": "workspace:*",
     "vitepress-tuck": "workspace:*"
   },
   "publishConfig": {
