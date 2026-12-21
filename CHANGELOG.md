@@ -1,3 +1,10 @@
+# [0.13.0](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.12.2...v0.13.0) (2026-12-21)
+
+### Features
+
+* **plugin-field:** enhance field container ([#63](https://github.com/pengzhanbo/vitepress-tuck/issues/63)) ([2796be1](https://github.com/pengzhanbo/vitepress-tuck/commit/2796be1fef47ea557200068256f16331fa770b91))
+* **vitepress-tuck:** extend plugin API and conditional builtins ([#74](https://github.com/pengzhanbo/vitepress-tuck/issues/74)) ([0f8ae37](https://github.com/pengzhanbo/vitepress-tuck/commit/0f8ae37424f5227555bf06bc15066d1b34effebb))
+
 ## [0.12.2](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.12.1...v0.12.2) (2026-09-07)
 
 ### Bug Fixes
