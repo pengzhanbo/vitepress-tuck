@@ -302,6 +302,73 @@ are wrapped with the plugin name:
 }
 ```
 
+### Sharing options between plugins
+
+`definePlugin` automatically attaches the argument passed to the factory function to the plugin object as `options`,
+so other plugins can read it via `getPluginOptions`. All plugin factories run before `defineConfig` is called, so
+reading is independent of plugin array order and `enforce`:
+
+```ts
+import { definePlugin, getPluginOptions, hasPlugin } from 'vitepress-tuck'
+
+// Producer: the passed options are shared automatically
+export const producer = definePlugin((options?: MyOptions) => ({
+  name: 'vitepress-plugin-producer',
+  markdown: { config: (md) => { /* ... */ } },
+}))
+
+// Consumer: read inside hooks or lifecycle callbacks
+export const consumer = definePlugin(() => ({
+  name: 'vitepress-plugin-consumer',
+  markdown: {
+    config(md) {
+      if (!hasPlugin('vitepress-plugin-producer'))
+        return
+      const options = getPluginOptions<MyOptions>('vitepress-plugin-producer')
+      // ...
+    },
+  },
+}))
+```
+
+To share normalized options with defaults, return an explicit `options` field from the plugin object; explicit
+values take precedence. Plugins not using `definePlugin` can opt in by providing the `options` field manually:
+
+```ts
+export const normalized = definePlugin((options?: MyOptions) => {
+  const resolved = { ...defaultOptions, ...options }
+  return {
+    name: 'vitepress-plugin-normalized',
+    options: resolved,
+    markdown: { config: (md) => md.use(myMarkdownPlugin, resolved) },
+  }
+})
+```
+
+Plugin packages can augment `PluginOptionsRegistry` via declaration merging so callers get automatic type inference
+without passing a generic argument:
+
+```ts
+declare module 'vitepress-tuck' {
+  interface PluginOptionsRegistry {
+    'vitepress-plugin-producer': MyOptions
+  }
+}
+
+const options = getPluginOptions('vitepress-plugin-producer') // inferred as MyOptions | undefined
+```
+
+Notes:
+
+- Options can only be read inside hooks or after `defineConfig`; plugin factories run before `defineConfig`, so they
+  cannot read other plugins' options during construction;
+- Sharing is Node-side only. Client code cannot read options directly and should receive the needed data through a
+  virtual module;
+- Options are shared by reference and should be treated as read-only;
+- When `defineConfig` is called multiple times in one process, plugin and user hooks are isolated via async context;
+  nested Vite plugin hooks that cannot be wrapped fall back to the most recent `defineConfig` registry;
+- Built-in plugins are not shared; `getPlugins()` returns only user plugins sorted by `enforce`.
+
 ## Client Code Organization
 
 When a plugin needs to provide client-side code (e.g., Vue components), the recommended directory structure is:

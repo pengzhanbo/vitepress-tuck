@@ -64,21 +64,21 @@ interface TuckConfig {
 
 ### definePlugin
 
-用于定义 VitePress 插件。它是一个类型辅助函数，帮助开发者以规范化的方式创建插件。
+用于定义 VitePress 插件。除了类型推断外，它还会将传入工厂函数的参数自动附加到返回插件的 `options` 字段上，供其他插件通过 `getPluginOptions` 读取；若工厂显式返回 `options` 字段，则以显式值为准。
 
 ```ts
 import { definePlugin } from 'vitepress-tuck'
 
 function definePlugin<T>(
-  plugin: (option?: T) => VitepressPlugin,
-): (option?: T) => VitepressPlugin
+  plugin: (option?: T) => VitepressPlugin<T>,
+): (option?: T) => VitepressPlugin<T>
 ```
 
 #### 参数
 
-| 参数     | 类型                              | 说明                                       |
-| -------- | --------------------------------- | ------------------------------------------ |
-| `plugin` | `(option?: T) => VitepressPlugin` | 插件工厂函数，接收可选配置项，返回插件对象 |
+| 参数     | 类型                                | 说明                                       |
+| -------- | ----------------------------------- | ------------------------------------------ |
+| `plugin` | `(option?: T) => VitepressPlugin<T>` | 插件工厂函数，接收可选配置项，返回插件对象 |
 
 ---
 
@@ -89,7 +89,7 @@ function definePlugin<T>(
 ```ts
 type ClientImport = string | { from: string; name?: string }
 
-interface VitepressPlugin extends Pick<
+interface VitepressPlugin<Options = unknown> extends Pick<
   UserConfig,
   'markdown' | 'vite' | 'vue' | 'buildEnd' | 'transformHead' | 'transformHtml' | 'transformPageData' | 'postRender'
 > {
@@ -97,6 +97,13 @@ interface VitepressPlugin extends Pick<
    * 插件名称（必填，非空且唯一）
    */
   name: string
+
+  /**
+   * 传给插件工厂的选项，供其他插件读取共享。
+   * 通常由 definePlugin 自动附加；显式设置时以显式值为准。
+   * 按引用共享，应视为只读。
+   */
+  options?: Options
 
   /**
    * 插件处理顺序：'pre' | 'post'（默认普通顺序）
@@ -168,6 +175,72 @@ interface VitepressPlugin extends Pick<
 | `transformPageData` | `UserConfig['transformPageData']` | 转换页面数据钩子（顺序链式执行，用户钩子最后执行）                    |
 | `postRender`        | `UserConfig['postRender']`        | 页面渲染后钩子（顺序链式执行，用户钩子最后执行）                      |
 | `configResolved`    | `(config: ViteResolvedConfig) => Awaitable<void>` | Vite 解析最终配置后的生命周期钩子                     |
+| `options`           | `Options`                         | 插件共享的 options，默认由 `definePlugin` 自动附加                     |
+
+---
+
+### getPluginOptions
+
+读取其他插件共享的 options。只能在钩子或 `defineConfig` 之后调用；未注册或未提供 options 时返回 `undefined`。
+
+```ts
+import { getPluginOptions } from 'vitepress-tuck'
+
+function getPluginOptions<K extends keyof PluginOptionsRegistry>(
+  name: K,
+): PluginOptionsRegistry[K] | undefined
+function getPluginOptions<T = unknown>(name: string): T | undefined
+```
+
+#### 参数
+
+| 参数   | 类型     | 说明                                         |
+| ------ | -------- | -------------------------------------------- |
+| `name` | `string` | 目标插件名称，或通过声明合并注册的插件名键 |
+
+#### 声明合并
+
+插件包可以扩展 `PluginOptionsRegistry`，使调用方无需显式传入泛型参数：
+
+```ts
+declare module 'vitepress-tuck' {
+  interface PluginOptionsRegistry {
+    'vitepress-plugin-my-plugin': MyPluginOptions
+  }
+}
+
+const options = getPluginOptions('vitepress-plugin-my-plugin')
+```
+
+---
+
+### hasPlugin
+
+判断指定名称的插件是否已注册（用于区分“插件不存在”和“插件存在但未传 options”）。
+
+```ts
+import { hasPlugin } from 'vitepress-tuck'
+
+function hasPlugin(name: string): boolean
+```
+
+---
+
+### getPlugins
+
+返回当前生效的 `defineConfig` 所注册的用户插件只读列表（按 `enforce` 排序，不包含内置插件）。
+
+```ts
+import { getPlugins } from 'vitepress-tuck'
+
+function getPlugins(): readonly PluginInfo[]
+
+interface PluginInfo<Options = unknown> {
+  readonly name: string
+  readonly enforce?: 'pre' | 'post'
+  readonly options: Options | undefined
+}
+```
 
 ---
 

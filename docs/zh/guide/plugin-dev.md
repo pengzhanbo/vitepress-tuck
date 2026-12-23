@@ -285,6 +285,66 @@ export default definePlugin(() => ({
 }
 ```
 
+### 插件间共享 options
+
+`definePlugin` 会自动将传入工厂函数的参数附加到插件对象的 `options` 字段上，供其他插件通过 `getPluginOptions` 读取。所有插件工厂在 `defineConfig` 调用前已执行完毕，因此读取不受 `plugins` 数组顺序与 `enforce` 影响：
+
+```ts
+import { definePlugin, getPluginOptions, hasPlugin } from 'vitepress-tuck'
+
+// 生产者：传入的 options 会自动共享
+export const producer = definePlugin((options?: MyOptions) => ({
+  name: 'vitepress-plugin-producer',
+  markdown: { config: (md) => { /* ... */ } },
+}))
+
+// 消费者：在钩子或生命周期中读取
+export const consumer = definePlugin(() => ({
+  name: 'vitepress-plugin-consumer',
+  markdown: {
+    config(md) {
+      if (!hasPlugin('vitepress-plugin-producer'))
+        return
+      const options = getPluginOptions<MyOptions>('vitepress-plugin-producer')
+      // ...
+    },
+  },
+}))
+```
+
+若需要共享带默认值的归一化选项，可在返回的插件对象中显式声明 `options`，显式值会优先生效；不使用 `definePlugin` 的插件手动提供 `options` 字段即可参与共享：
+
+```ts
+export const normalized = definePlugin((options?: MyOptions) => {
+  const resolved = { ...defaultOptions, ...options }
+  return {
+    name: 'vitepress-plugin-normalized',
+    options: resolved,
+    markdown: { config: (md) => md.use(myMarkdownPlugin, resolved) },
+  }
+})
+```
+
+插件包可以通过声明合并扩展 `PluginOptionsRegistry`，让调用方无需显式传入泛型参数：
+
+```ts
+declare module 'vitepress-tuck' {
+  interface PluginOptionsRegistry {
+    'vitepress-plugin-producer': MyOptions
+  }
+}
+
+const options = getPluginOptions('vitepress-plugin-producer') // 自动推导为 MyOptions | undefined
+```
+
+注意事项：
+
+- 只能在钩子或 `defineConfig` 之后读取。插件工厂函数执行时 `defineConfig` 尚未运行，无法获取其他插件的 options；
+- 共享仅限 Node 侧，客户端代码无法直接读取，需要通过虚拟模块序列化所需数据；
+- options 按引用共享，应视为只读；
+- 同一进程多次调用 `defineConfig` 时，插件与用户钩子通过异步上下文隔离读取各自配置；未受包装的嵌套 Vite 插件钩子会回退到最近一次 `defineConfig` 的注册表；
+- 内置插件不参与共享，`getPlugins()` 仅返回按 `enforce` 排序后的用户插件。
+
 ## 客户端代码组织
 
 当插件需要提供客户端代码（如 Vue 组件）时，推荐以下目录结构：

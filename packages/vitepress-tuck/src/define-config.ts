@@ -2,19 +2,14 @@ import type { ComponentResolver, Options as ComponentsOptions } from 'unplugin-v
 import type { DefaultTheme, UserConfig } from 'vitepress'
 import type { PluginLifecycleItem } from './builtin-plugins/plugin-lifecycle.js'
 import type { EnhanceItem } from './builtin-plugins/virtual-enhance-app.js'
+import type { PluginRegistry } from './plugin-context.js'
 import type { ClientImport, TuckConfig, VitepressPlugin } from './types.js'
-
 import { isString } from '@pengzhanbo/utils'
 import { mergeConfig } from 'vitepress'
 import { builtinPlugins } from './builtin-plugins/index.js'
 import { createHooks, mergePluginHooks } from './hooks.js'
-import {
-  assertPluginNames,
-  normalizeClientImports,
-  normalizeComponentResolver,
-  resolveClientEntry,
-  sortPlugins,
-} from './utils.js'
+import { activatePluginRegistry, bindPluginContext, createPluginRegistry } from './plugin-context.js'
+import { assertPluginNames, normalizeClientImports, normalizeComponentResolver, resolveClientEntry, sortPlugins } from './utils.js'
 
 const RESTRICTED_CONFIG_KEYS = new Set([
   'markdown',
@@ -29,6 +24,45 @@ const RESTRICTED_CONFIG_KEYS = new Set([
   'transformPageData',
   'postRender',
 ])
+
+/**
+ * Binds the active plugin registry context to the user's VitePress hooks and
+ * markdown hooks without mutating the input config object.
+ *
+ * 将当前插件注册表上下文绑定到用户的 VitePress 钩子与 markdown 钩子上，
+ * 且不修改传入的配置对象。
+ *
+ * @param userConfig - User VitePress config / 用户 VitePress 配置
+ * @param registry - Plugin registry snapshot / 插件注册表快照
+ * @returns A new config with bound hooks / 绑定了钩子的新配置
+ */
+function bindUserHooks<ThemeConfig>(
+  userConfig: UserConfig<ThemeConfig>,
+  registry: PluginRegistry,
+): UserConfig<ThemeConfig> {
+  const bound: UserConfig<ThemeConfig> = { ...userConfig }
+
+  if (typeof userConfig.buildEnd === 'function')
+    bound.buildEnd = bindPluginContext(registry, userConfig.buildEnd)
+  if (typeof userConfig.transformHead === 'function')
+    bound.transformHead = bindPluginContext(registry, userConfig.transformHead)
+  if (typeof userConfig.transformHtml === 'function')
+    bound.transformHtml = bindPluginContext(registry, userConfig.transformHtml)
+  if (typeof userConfig.transformPageData === 'function')
+    bound.transformPageData = bindPluginContext(registry, userConfig.transformPageData)
+  if (typeof userConfig.postRender === 'function')
+    bound.postRender = bindPluginContext(registry, userConfig.postRender)
+
+  if (userConfig.markdown) {
+    bound.markdown = { ...userConfig.markdown }
+    if (typeof userConfig.markdown.config === 'function')
+      bound.markdown.config = bindPluginContext(registry, userConfig.markdown.config)
+    if (typeof userConfig.markdown.preConfig === 'function')
+      bound.markdown.preConfig = bindPluginContext(registry, userConfig.markdown.preConfig)
+  }
+
+  return bound
+}
 
 /**
  * Defines a VitePress configuration with plugin lifecycle management.
@@ -104,6 +138,11 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
   const componentResolvers: ComponentResolver[] = []
   const lifecycleHooks: PluginLifecycleItem[] = []
 
+  const userPlugins = sortPlugins(plugins)
+  assertPluginNames(userPlugins)
+  const pluginRegistry = createPluginRegistry(userPlugins)
+  activatePluginRegistry(pluginRegistry)
+
   /**
    * Processes one plugin, collecting client descriptors, hooks, resolvers and
    * config fragments into the shared accumulators.
@@ -151,22 +190,28 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
     }
 
     if (buildEnd)
-      hooks.buildEnd.push(buildEnd)
+      hooks.buildEnd.push(bindPluginContext(pluginRegistry, buildEnd))
     if (transformHead)
-      hooks.transformHead.push(transformHead)
+      hooks.transformHead.push(bindPluginContext(pluginRegistry, transformHead))
     if (transformHtml)
-      hooks.transformHtml.push(transformHtml)
+      hooks.transformHtml.push(bindPluginContext(pluginRegistry, transformHtml))
     if (transformPageData)
-      hooks.transformPageData.push(transformPageData)
+      hooks.transformPageData.push(bindPluginContext(pluginRegistry, transformPageData))
     if (postRender)
-      hooks.postRender.push(postRender)
+      hooks.postRender.push(bindPluginContext(pluginRegistry, postRender))
 
     if (configResolved)
-      lifecycleHooks.push({ name, hook: configResolved })
+      lifecycleHooks.push({ name, hook: bindPluginContext(pluginRegistry, configResolved) })
 
     const customConfig: Partial<UserConfig> = {}
-    if (markdown)
-      customConfig.markdown = { ...markdown }
+    if (markdown) {
+      const boundMarkdown: NonNullable<UserConfig['markdown']> = { ...markdown }
+      if (typeof markdown.config === 'function')
+        boundMarkdown.config = bindPluginContext(pluginRegistry, markdown.config)
+      if (typeof markdown.preConfig === 'function')
+        boundMarkdown.preConfig = bindPluginContext(pluginRegistry, markdown.preConfig)
+      customConfig.markdown = boundMarkdown
+    }
     if (vite)
       customConfig.vite = { ...vite }
     if (vue)
@@ -185,8 +230,6 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
     }
   }
 
-  const userPlugins = sortPlugins(plugins)
-  assertPluginNames(userPlugins)
   userPlugins.forEach(processPlugin)
 
   const componentsOptions: ComponentsOptions | undefined = components === false
@@ -207,7 +250,7 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
   assertPluginNames([...userPlugins, ...builtinList])
   builtinList.forEach(processPlugin)
 
-  mergedConfig = mergeConfig(mergedConfig, userConfig) as UserConfig<NoInfer<ThemeConfig>>
+  mergedConfig = mergeConfig(mergedConfig, bindUserHooks(userConfig, pluginRegistry)) as UserConfig<NoInfer<ThemeConfig>>
 
   mergePluginHooks(hooks, mergedConfig)
 

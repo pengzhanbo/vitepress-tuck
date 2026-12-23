@@ -67,7 +67,7 @@ export type ClientImport = string | {
  * }))
  * ```
  */
-export interface VitepressPlugin extends Pick<
+export interface VitepressPlugin<Options = unknown> extends Pick<
   UserConfig,
   'markdown' | 'vite' | 'vue' | 'buildEnd' | 'transformHead' | 'transformHtml' | 'transformPageData' | 'postRender'
 > {
@@ -77,6 +77,25 @@ export interface VitepressPlugin extends Pick<
    * 插件的唯一名称，同时作为默认的客户端模块标识符。
    */
   name: string
+  /**
+   * Options passed to the plugin factory, shared with other plugins.
+   *
+   * `definePlugin` attaches the factory argument automatically when the
+   * returned plugin does not declare `options` explicitly. A plugin may set
+   * this field manually to expose normalized/resolved options or to opt in
+   * without using `definePlugin`.
+   *
+   * Options are shared by reference and should be treated as read-only.
+   *
+   * 传给插件工厂函数的选项，供其他插件读取共享。
+   *
+   * 当返回的插件对象未显式声明 `options` 时，`definePlugin` 会自动附加工厂参数。
+   * 插件也可以手动设置该字段，以共享归一化/解析后的选项，或不使用 `definePlugin`
+   * 时显式参与共享。
+   *
+   * 选项按引用共享，应视为只读。
+   */
+  options?: Options
   /**
    * Execution order of the plugin relative to other plugins.
    *
@@ -247,6 +266,55 @@ export interface TuckConfig {
    * @see - https://github.com/unplugin/unplugin-vue-components
    */
   components?: ComponentsOptions | false
+}
+
+/**
+ * Registry of plugin options keyed by plugin name.
+ *
+ * Plugin packages can augment this interface via declaration merging so that
+ * `getPluginOptions('vitepress-plugin-xxx')` is typed without a generic
+ * argument.
+ *
+ * 以插件名称为键的插件选项注册表。
+ *
+ * 插件包可以通过声明合并扩展该接口，使 `getPluginOptions('vitepress-plugin-xxx')`
+ * 无需显式传入泛型参数即可获得类型推断。
+ *
+ * @example
+ * ```ts
+ * declare module 'vitepress-tuck' {
+ *   interface PluginOptionsRegistry {
+ *     'vitepress-plugin-mermaid-tuck': MermaidPluginOptions
+ *   }
+ * }
+ * ```
+ */
+export interface PluginOptionsRegistry {}
+
+/**
+ * Read-only metadata describing a registered plugin.
+ *
+ * 描述已注册插件的只读元信息。
+ */
+export interface PluginInfo<Options = unknown> {
+  /**
+   * Plugin name.
+   *
+   * 插件名称。
+   */
+  readonly name: string
+  /**
+   * Plugin execution order.
+   *
+   * 插件执行顺序。
+   */
+  readonly enforce?: VitepressPlugin['enforce']
+  /**
+   * Options shared by the plugin.
+   *
+   * 插件共享的选项。
+   */
+  readonly options: Options | undefined
 }
 
 /**

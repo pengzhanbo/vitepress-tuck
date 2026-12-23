@@ -47,7 +47,7 @@ describe('defineConfig', () => {
     expect(config.markdown?.config).toBeUndefined()
   })
 
-  it('should leave user hooks untouched when plugins provide no hooks', () => {
+  it('should preserve user hook behavior when plugins provide no hooks', async () => {
     const userBuildEnd = async () => {}
     const userTransformHtml = async (code: string) => code
     const config = defineConfig({
@@ -56,8 +56,10 @@ describe('defineConfig', () => {
       transformHtml: userTransformHtml,
     })
 
-    expect(config.buildEnd).toBe(userBuildEnd)
-    expect(config.transformHtml).toBe(userTransformHtml)
+    expect(config.buildEnd).toBeDefined()
+    expect(config.transformHtml).toBeDefined()
+    await expect(config.buildEnd!({} as any)).resolves.toBeUndefined()
+    expect(await config.transformHtml!('html', 'id', {} as any)).toBe('html')
   })
 
   it('should merge plugin vite configuration', () => {

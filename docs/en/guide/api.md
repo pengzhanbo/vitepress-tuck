@@ -64,21 +64,23 @@ Returns the merged and complete VitePress `UserConfig` object without mutating t
 
 ### definePlugin
 
-Used to define VitePress plugins. It is a type helper function that helps developers create plugins in a standardized way.
+Used to define VitePress plugins. Besides type inference, it automatically attaches the argument passed to the
+factory function to the returned plugin's `options` field so other plugins can read it via `getPluginOptions`. If
+the factory explicitly returns an `options` field, the explicit value is preserved.
 
 ```ts
 import { definePlugin } from 'vitepress-tuck'
 
 function definePlugin<T>(
-  plugin: (option?: T) => VitepressPlugin,
-): (option?: T) => VitepressPlugin
+  plugin: (option?: T) => VitepressPlugin<T>,
+): (option?: T) => VitepressPlugin<T>
 ```
 
 #### Parameters
 
-| Parameter | Type                              | Description                                                                 |
-| --------- | --------------------------------- | --------------------------------------------------------------------------- |
-| `plugin`  | `(option?: T) => VitepressPlugin` | Plugin factory function, receives optional options, returns a plugin object |
+| Parameter | Type                                 | Description                                                                 |
+| --------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| `plugin`  | `(option?: T) => VitepressPlugin<T>` | Plugin factory function, receives optional options, returns a plugin object |
 
 ---
 
@@ -89,7 +91,7 @@ Type definition for plugin objects:
 ```ts
 type ClientImport = string | { from: string; name?: string }
 
-interface VitepressPlugin extends Pick<
+interface VitepressPlugin<Options = unknown> extends Pick<
   UserConfig,
   'markdown' | 'vite' | 'vue' | 'buildEnd' | 'transformHead' | 'transformHtml' | 'transformPageData' | 'postRender'
 > {
@@ -97,6 +99,13 @@ interface VitepressPlugin extends Pick<
    * Plugin name (required, non-empty and unique)
    */
   name: string
+
+  /**
+   * Options passed to the plugin factory, shared with other plugins.
+   * Usually attached automatically by definePlugin; an explicit value takes precedence.
+   * Shared by reference and should be treated as read-only.
+   */
+  options?: Options
 
   /**
    * Plugin processing order: 'pre' | 'post' (default: normal)
@@ -168,6 +177,75 @@ interface VitepressPlugin extends Pick<
 | `transformPageData` | `UserConfig['transformPageData']` | Page data transform hook (sequential, chained, user hook last)                                       |
 | `postRender`        | `UserConfig['postRender']`        | Post-render hook (sequential, chained, user hook last)                                               |
 | `configResolved`    | `(config: ViteResolvedConfig) => Awaitable<void>` | Lifecycle hook after Vite resolves the final config                                |
+| `options`           | `Options`                         | Plugin options shared with other plugins, attached automatically by `definePlugin`                     |
+
+---
+
+### getPluginOptions
+
+Reads options shared by another plugin. Only available inside hooks or after `defineConfig`; returns `undefined`
+when the plugin is not registered or has no options.
+
+```ts
+import { getPluginOptions } from 'vitepress-tuck'
+
+function getPluginOptions<K extends keyof PluginOptionsRegistry>(
+  name: K,
+): PluginOptionsRegistry[K] | undefined
+function getPluginOptions<T = unknown>(name: string): T | undefined
+```
+
+#### Parameters
+
+| Parameter | Type     | Description                                                           |
+| --------- | -------- | --------------------------------------------------------------------- |
+| `name`    | `string` | Target plugin name, or a plugin name key registered via declaration merging |
+
+#### Declaration Merging
+
+Plugin packages can augment `PluginOptionsRegistry` so callers do not need to pass a generic argument:
+
+```ts
+declare module 'vitepress-tuck' {
+  interface PluginOptionsRegistry {
+    'vitepress-plugin-my-plugin': MyPluginOptions
+  }
+}
+
+const options = getPluginOptions('vitepress-plugin-my-plugin')
+```
+
+---
+
+### hasPlugin
+
+Checks whether a plugin with the given name is registered. Useful to distinguish "plugin absent" from "plugin
+present without options".
+
+```ts
+import { hasPlugin } from 'vitepress-tuck'
+
+function hasPlugin(name: string): boolean
+```
+
+---
+
+### getPlugins
+
+Returns a read-only list of user plugins registered by the active `defineConfig` call (sorted by `enforce`,
+excluding built-in plugins).
+
+```ts
+import { getPlugins } from 'vitepress-tuck'
+
+function getPlugins(): readonly PluginInfo[]
+
+interface PluginInfo<Options = unknown> {
+  readonly name: string
+  readonly enforce?: 'pre' | 'post'
+  readonly options: Options | undefined
+}
+```
 
 ---
 
