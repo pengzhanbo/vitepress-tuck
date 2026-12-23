@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@pengzhanbo/utils": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
     "ansis": "catalog:prod",
     "gray-matter": "catalog:prod",

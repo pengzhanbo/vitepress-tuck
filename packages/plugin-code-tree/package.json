@@ -49,6 +49,7 @@
   },
   "dependencies": {
     "@pengzhanbo/utils": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
     "ansis": "catalog:prod",
     "tinyglobby": "catalog:prod",

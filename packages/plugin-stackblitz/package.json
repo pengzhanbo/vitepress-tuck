@@ -46,6 +46,7 @@
   "dependencies": {
     "@pengzhanbo/utils": "catalog:prod",
     "@stackblitz/sdk": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "ansis": "catalog:prod",
     "destr": "catalog:prod",
     "tinyglobby": "catalog:prod",

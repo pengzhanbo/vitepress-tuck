@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@pengzhanbo/utils": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "vitepress-plugin-toolkit": "workspace:*",
     "vitepress-tuck": "workspace:*"
   },

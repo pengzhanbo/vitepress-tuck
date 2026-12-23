@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@mdit/plugin-inline-rule": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
     "vitepress-plugin-toolkit": "workspace:*",
     "vitepress-tuck": "workspace:*"

@@ -41,6 +41,7 @@
     "vue": "^3.5.0"
   },
   "dependencies": {
+    "@types/markdown-it": "catalog:dev",
     "vitepress-plugin-toolkit": "workspace:*",
     "vitepress-tuck": "workspace:*"
   },
