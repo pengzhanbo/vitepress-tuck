@@ -3,7 +3,7 @@ import type { Token } from 'markdown-it'
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs'
 import type StateBlock from 'markdown-it/lib/rules_block/state_block.mjs'
 import { container } from '@mdit/plugin-container'
-import { resolveAttrs } from '../utils/resolve-attrs'
+import { resolveAttrs } from '../utils/resolve-attrs.js'
 
 /**
  * Type for getting RenderRule parameters

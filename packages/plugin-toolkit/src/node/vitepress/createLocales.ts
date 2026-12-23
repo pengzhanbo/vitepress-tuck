@@ -1,5 +1,5 @@
 import { deepMerge, objectEntries } from '@pengzhanbo/utils'
-import { getVitepressConfig } from './get-vitepress-config'
+import { getVitepressConfig } from './get-vitepress-config.js'
 
 /**
  * A builtin locale entry pairing language codes with their locale data.
