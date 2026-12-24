@@ -59,6 +59,42 @@ export default {
 } satisfies Theme
 ```
 
+#### 传统模式启用彩色图标
+
+在传统模式下使用 `icon: 'colorful'` 时，需要手动注册 `fileTreeVitePlugin()` 提供的 Vite 插件，并导入 `virtual:file-tree.css` 虚拟样式模块。
+
+```ts [.vitepress/config.ts]
+import { defineConfig } from 'vitepress'
+import { codeTreeMarkdownPlugin, fileTreeVitePlugin } from 'vitepress-plugin-code-tree'
+
+export default defineConfig({
+  markdown: {
+    config: (md) => {
+      md.use(codeTreeMarkdownPlugin, { icon: 'colorful' })
+    },
+  },
+  vite: {
+    plugins: [fileTreeVitePlugin()],
+  },
+})
+```
+
+```ts [.vitepress/theme/index.ts]
+import 'virtual:file-tree.css'
+import type { Theme } from 'vitepress'
+import { enhanceAppWithCodeTree } from 'vitepress-plugin-code-tree/client'
+import DefaultTheme from 'vitepress/theme'
+
+export default {
+  extends: DefaultTheme,
+  enhanceApp(ctx) {
+    enhanceAppWithCodeTree(ctx)
+  },
+} satisfies Theme
+```
+
+`fileTreeVitePlugin` 同时由 `vitepress-plugin-code-tree` 和 `vitepress-plugin-file-tree` 导出。同时在传统模式下使用两个插件时，只需注册一次 `fileTreeVitePlugin()` 并导入一次 `virtual:file-tree.css`；仅使用其中一个插件时，直接从该插件包中导入 `fileTreeVitePlugin` 即可。
+
 ## 语法
 
 插件提供两种语法来渲染代码树：用于内联文件内容的容器语法，以及用于从目录加载文件的嵌入语法。
@@ -137,7 +173,7 @@ export const noop = () => {}
 ### CodeTreePluginOptions
 
 ```ts
-interface CodeTreePluginOptions {
+interface CodeTreePluginOptions extends FileTreePluginOptions {
   /**
    * 代码树容器默认高度
    * @default '420px'
@@ -160,6 +196,19 @@ interface CodeTreePluginOptions {
    */
   loaders?: CodeTreeFileLoader[]
 }
+```
+
+`CodeTreePluginOptions` 还继承了 `FileTreePluginOptions` 中的以下选项：
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `icon` | `'default' \| 'colorful'` | `'default'` | 图标样式。`colorful` 会根据文件或文件夹名称选择对应的彩色图标。 |
+| `expandedIcon` | `boolean` | `default` 时为 `true`，`colorful` 时为 `false` | 是否为展开的文件夹使用不同的图标。 |
+
+使用 `icon: 'colorful'` 时，需要安装可选依赖：
+
+```sh
+npm install -D @iconify-json/vscode-icons
 ```
 
 ### 文件加载器

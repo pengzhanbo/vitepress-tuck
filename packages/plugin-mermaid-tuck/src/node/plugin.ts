@@ -41,7 +41,7 @@ export const mermaid = definePlugin((options?: MermaidPluginOptions) => ({
   vite: {
     plugins: [mermaidVitePlugin(options)],
     optimizeDeps: {
-      include: ['mermaid/dist/mermaid.esm.min.mjs'],
+      include: ['mermaid'],
     },
     ssr: {
       noExternal: ['vitepress-plugin-mermaid-tuck'],

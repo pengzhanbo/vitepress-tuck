@@ -68,7 +68,7 @@ export function build({
       outDir: `${outDir}/client/ssr`,
       platform: 'node',
       target: 'baseline-widely-available',
-      dts: { vue: true },
+      dts: { tsc: { vue: true } },
       plugins: [vue({ isProduction: true, ssr: true })],
       onSuccess,
     }, clientConfig, ssrConfig),
@@ -78,7 +78,7 @@ export function build({
       outDir: `${outDir}/client/browser`,
       platform: 'browser',
       target: 'baseline-widely-available',
-      dts: { vue: true },
+      dts: { tsc: { vue: true } },
       plugins: [vue({ isProduction: true, ssr: false })],
       outputOptions: {
         banner: styleAssets.map(asset => `import "${asset}"`).join('\n') || undefined,

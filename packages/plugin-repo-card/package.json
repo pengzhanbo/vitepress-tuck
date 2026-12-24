@@ -1,7 +1,7 @@
 {
   "name": "vitepress-plugin-repo-card",
   "type": "module",
-  "version": "0.12.2",
+  "version": "0.14.0",
   "description": "Add repository (github/gitee) card in your VitePress site.",
   "author": "pengzhanbo <q942450674@outlook.com> (https://github.com/pengzhanbo/)",
   "license": "MIT",
@@ -42,6 +42,7 @@
     "vue": "^3.5.0"
   },
   "dependencies": {
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
     "ansis": "catalog:prod",
     "vitepress-plugin-toolkit": "workspace:*",

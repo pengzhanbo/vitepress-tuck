@@ -1,4 +1,34 @@
 /**
+ * Options for the file tree plugin.
+ *
+ * 文件树插件配置项。
+ */
+export interface FileTreePluginOptions {
+  /**
+   * Icon style
+   * - 'default': Only use the default file/folder icons
+   * - 'colorful': Use colored icons, and use different icons based on the file name
+   *
+   * 图标样式
+   * - 'default': 仅使用默认的文件/文件夹图标
+   * - 'colorful': 使用彩色图标，根据文件名称使用不同的图标
+   *
+   * @default 'default'
+   */
+  icon?: 'default' | 'colorful'
+  /**
+   * Whether to use the expanded icon
+   * - When using the default icon, the default value is `true`
+   * - When using the colored icon, the default value is `false`
+   *
+   * 是否使用展开图标
+   * - 使用默认图标时，默认值为 `true`
+   * - 使用彩色图标时，默认值为 `false`
+   */
+  expandedIcon?: boolean
+}
+
+/**
  * File tree node structure.
  *
  * 文件树节点结构。
@@ -36,6 +66,10 @@ export interface FileTreeNode {
   level: number
   /** Child nodes, only populated for folder nodes. / 子节点数组，仅文件夹节点会有子节点。 */
   children: FileTreeNode[]
+  /** Icon name. / 图标名称 */
+  icon?: string
+  /** Expanded icon name. / 展开图标名称 */
+  expandedIcon?: string
 }
 
 /**

@@ -53,7 +53,7 @@ export const icons = definePlugin((options?: IconOptions | IconOptions[]) => {
   const headConfigList = createHeadConfig(iconfont, fontawesome)
   return {
     name: 'vitepress-plugin-icons',
-    client: { imports: [`import 'vitepress-plugin-icons/style.css'`] },
+    client: { styles: ['vitepress-plugin-icons/style.css'] },
     componentResolver: [
       iconify && iconResolver({
         ...omit(iconify, ['customCollections']),

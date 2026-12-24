@@ -45,25 +45,12 @@ onClickOutside(el, () => {
     active.value = false
 })
 
-/**
- * Toggles the spoiler visibility when the trigger mode is `click`.
- *
- * 当触发方式为 `click` 时，切换黑幕的显示状态。
- */
 function onClick() {
   if (plot.value.trigger === 'click' || el.value?.classList.contains('click'))
     active.value = !active.value
 }
 </script>
 
-<!--
-  Plot spoiler component.
-  Renders inline text hidden behind a mask or blur effect, revealed on hover
-  or click depending on the trigger mode.
-
-  黑幕组件。
-  渲染隐藏在遮罩或模糊效果之后的内联文本，根据触发方式在悬停或点击时显示。
--->
 <template>
   <span
     ref="el"

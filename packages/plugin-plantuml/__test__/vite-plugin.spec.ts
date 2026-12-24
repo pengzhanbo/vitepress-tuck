@@ -8,7 +8,7 @@ import { cache, getOutputPath } from '../src/node/utils'
 import { plantumlVitePlugin } from '../src/node/vite'
 
 // 测试用临时目录统一置于 __test__/fixtures/tmp 下，禁止使用系统临时目录
-const FIXTURES_TMP_DIR = path.join(__dirname, 'fixtures', 'tmp')
+const FIXTURES_TMP_DIR = path.join(__dirname, 'fixtures', 'tmp', 'vite-plugin')
 
 // 设置 VITEPRESS_CONFIG，plantumlMarkdownPlugin 在注册时会调用 getVitepressConfig()
 beforeAll(() => {

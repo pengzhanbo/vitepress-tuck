@@ -34,4 +34,9 @@ export const collapse = definePlugin(() => ({
       md.use(collapseMarkdownPlugin)
     },
   },
+  vite: {
+    ssr: {
+      noExternal: ['vitepress-plugin-collapse'],
+    },
+  },
 }))

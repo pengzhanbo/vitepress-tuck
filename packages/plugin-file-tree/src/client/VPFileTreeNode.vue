@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { inject, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { ACTIVE_NODE_KEY, ON_NODE_CLICK } from './constants.js'
 
-const { type, filename, level, diff, expanded, focus, filepath } = defineProps<{
+const { type, filename, level, diff, expanded, focus, filepath, icon, expandedIcon } = defineProps<{
   /** Node type, either a folder or a file. / 节点类型，文件夹或文件。 */
   type: 'file' | 'folder'
   /** Display name of the file or folder. / 文件或文件夹的显示名称。 */
@@ -17,6 +17,10 @@ const { type, filename, level, diff, expanded, focus, filepath } = defineProps<{
   focus?: boolean
   /** Full file path used for active state matching. / 用于匹配激活状态的完整文件路径。 */
   filepath?: string
+  /** Icon name. / 图标名称。 */
+  icon?: string
+  /** Expanded icon name. /展开图标名称。 */
+  expandedIcon?: string
 }>()
 
 const activeFileTreeNode = inject(ACTIVE_NODE_KEY, ref(''))
@@ -24,6 +28,15 @@ const activeFileTreeNode = inject(ACTIVE_NODE_KEY, ref(''))
 const onNodeClick = inject(ON_NODE_CLICK, () => {})
 
 const active = ref(expanded)
+
+const iconClass = computed(() => {
+  const name = icon ? `file-icon-${icon}` : `${type}-default`
+  if (type === 'file' || !active.value)
+    return name
+  if (expandedIcon)
+    return `file-icon-${expandedIcon}`
+  return name === 'folder-default' ? 'folder-opened' : name
+})
 
 /**
  * Notify the parent of a node click event via the injected callback.
@@ -83,7 +96,7 @@ function toggle(ev: MouseEvent) {
     >
       <span
         v-if="filename !== '…' && filename !== '...'"
-        class="vp-icon" :class="{ expanded: type === 'folder' ? active : false, [type]: true }"
+        :class="[icon ? 'file-icon' : 'vp-icon', iconClass]"
         :data-filename="filename"
       />
       <span class="name" :class="[type]">{{ filename }}</span>

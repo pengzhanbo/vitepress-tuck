@@ -12,5 +12,6 @@ export default stylelintConfig({
     'color-function-notation': ['modern', {
       ignore: ['with-var-inside'],
     }],
+    '@stylistic/block-closing-brace-space-after': null,
   },
 })

@@ -1,7 +1,7 @@
 {
   "name": "vitepress-plugin-obsidian",
   "type": "module",
-  "version": "0.12.2",
+  "version": "0.14.0",
   "description": "Support Obsidian-flavored Markdown syntax in your VitePress site.",
   "author": "pengzhanbo <q942450674@outlook.com> (https://github.com/pengzhanbo/)",
   "license": "MIT",
@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@pengzhanbo/utils": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
     "ansis": "catalog:prod",
     "gray-matter": "catalog:prod",

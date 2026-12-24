@@ -1,7 +1,7 @@
 {
   "name": "vitepress-plugin-file-tree",
   "type": "module",
-  "version": "0.12.2",
+  "version": "0.14.0",
   "description": "Render file tree structure in your VitePress site.",
   "author": "pengzhanbo <q942450674@outlook.com> (https://github.com/pengzhanbo/)",
   "license": "MIT",
@@ -38,14 +38,26 @@
     "tsdown": "tsdown --config-loader unrun"
   },
   "peerDependencies": {
+    "@iconify-json/vscode-icons": "catalog:peer",
     "vitepress": "catalog:prod",
     "vue": "^3.5.0"
   },
+  "peerDependenciesMeta": {
+    "@iconify-json/vscode-icons": {
+      "optional": true
+    }
+  },
   "dependencies": {
+    "@iconify/utils": "catalog:prod",
     "@pengzhanbo/utils": "catalog:prod",
+    "@types/markdown-it": "catalog:dev",
     "@vueuse/core": "catalog:prod",
+    "find-file-icon": "catalog:prod",
     "vitepress-plugin-toolkit": "workspace:*",
     "vitepress-tuck": "workspace:*"
+  },
+  "devDependencies": {
+    "@iconify-json/vscode-icons": "catalog:peer"
   },
   "publishConfig": {
     "access": "public",

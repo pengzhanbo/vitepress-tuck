@@ -37,7 +37,7 @@ export const plugins: VitepressPlugin[] = [
   stackblitz(),
   steps(),
   plot(),
-  fileTree(),
+  fileTree({ icon: 'colorful', expandedIcon: true }),
   caniuse(),
   obsidian(),
   pdf(),
@@ -51,7 +51,7 @@ export const plugins: VitepressPlugin[] = [
   codeCollapse(),
   field(),
   plantuml(),
-  codeTree(),
+  codeTree({ icon: 'colorful', expandedIcon: true }),
   repoCard(),
   collapse(),
   icons([

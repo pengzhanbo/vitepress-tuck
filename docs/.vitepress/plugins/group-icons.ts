@@ -4,7 +4,7 @@ import { definePlugin } from 'vitepress-tuck'
 export default definePlugin(() => ({
   name: 'vitepress-plugin-group-icons',
   client: {
-    imports: ['import \'virtual:group-icons.css\''],
+    styles: ['virtual:group-icons.css'],
   },
   markdown: {
     config: (md) => {

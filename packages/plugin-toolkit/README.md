@@ -53,7 +53,7 @@ Usage in markdown:
 
 #### `createContainerPlugin(md, type, options?)`
 
-Creates a custom container plugin based on `markdown-it-container`. Content is processed normally by markdown-it.
+Creates a custom container plugin based on `@mdit/plugin-container`. Content is processed normally by markdown-it.
 
 ```ts
 import { createContainerPlugin } from 'vitepress-plugin-toolkit'

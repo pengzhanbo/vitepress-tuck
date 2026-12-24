@@ -34,12 +34,14 @@ Its build uses `mode: 'only-node'` since it has no Vue client code.
 
 The heart of the system. Takes a `UserConfig` with an optional `plugins: VitepressPlugin[]` field:
 
-1. Iterates all plugins, extracting `client` config (for `virtual:enhance-app` injection), lifecycle hooks, and VitePress config fragments.
-2. Hooks are collected into arrays, then merged back into the final config:
-   - **Parallel/concurrent**: `markdown.config`, `buildEnd`, `transformHead` (results merged)
-   - **Sequential/chained**: `transformHtml`, `transformPageData`, `postRender` (each hook receives the previous result)
-3. User-provided hooks are appended as the final step in each chain.
-4. Returns a standard `UserConfig` — fully compatible with native VitePress.
+1. Validates plugin names (non-empty, unique) and stably sorts plugins by `enforce` (`pre` → normal → `post`).
+2. Iterates all plugins without mutating plugin or config objects, collecting `client` descriptors, lifecycle hooks, resolvers, and config fragments.
+3. Hooks are collected into arrays only when defined, then merged back into the final config:
+   - `markdown.config` / `markdown.preConfig`: chained sequentially by VitePress's `mergeConfig` in plugin order, user config last
+   - **Parallel/guarded**: `buildEnd` (plugins concurrent, then user), `transformHead` (plugins concurrent + results merged in order, then user)
+   - **Sequential/chained**: `transformHtml`, `transformPageData`, `postRender` (each hook receives the previous result, user last)
+   - Hooks without any plugin implementation are never wrapped.
+4. Merges plugin `config` contributions before the user's top-level config, then returns a standard `UserConfig` — fully compatible with native VitePress.
 
 ### `definePlugin` (in `packages/vitepress-tuck/src/define-plugin.ts`)
 
@@ -50,9 +52,17 @@ An identity function providing TypeScript type inference for plugin authors. Plu
 ```ts
 interface VitepressPlugin {
   name: string
-  client?: { imports?: string[]; enhance?: string | boolean }
+  enforce?: 'pre' | 'post'
+  client?: {
+    entry?: string
+    imports?: (string | { from: string; name?: string })[]
+    styles?: string[]
+    enhance?: string | boolean
+  }
   componentResolver?: ComponentResolver | string[] | (string | ComponentResolver)[]  // declare Vue components for auto-import
-  // Plus all VitePress UserConfig fields: markdown, vite, vue,
+  config?: Partial<UserConfig>                                                        // extra VitePress config, merged before user config
+  configResolved?: (config: ViteResolvedConfig) => Awaitable<void>
+  // Plus VitePress UserConfig fields: markdown, vite, vue,
   // buildEnd, transformHead, transformHtml, transformPageData, postRender
 }
 ```
@@ -62,23 +72,23 @@ interface VitepressPlugin {
 Extends `UserConfig` with:
 
 - `plugins?: VitepressPlugin[]` — the plugin list
-- `components?: ComponentsOptions` — options forwarded to `unplugin-vue-components` (auto-imports components in `.vue` and `.md` files)
+- `components?: ComponentsOptions | false` — options forwarded to `unplugin-vue-components`; `false` disables injection
 
 ### Built-in plugins (in `packages/vitepress-tuck/src/builtin-plugins/`)
 
-`defineConfig` registers three built-in plugins automatically, after user plugins:
+`defineConfig` registers built-in plugins conditionally after user plugins:
 
-- **`virtual:enhance-app`** — A Vite virtual module that auto-generates client injection code. When a plugin sets
-  `client.enhance`, the built-in plugin generates `import { <name> } from '<plugin>/client'` and chains the calls in
-  a single `enhanceAppWith<name>(ctx)` export. Users import this once in `.vitepress/theme/index.ts`.
+- **`virtual:enhance-app`** — Always included. A Vite virtual module that auto-generates client injection code. When a plugin sets
+  `client.enhance`, it generates a guarded `await <fn>(ctx)` call importing from `client.entry` (default `<plugin>/client`).
+  Users must await or return the module's async default export in `.vitepress/theme/index.ts`.
   For TypeScript support, add `"vitepress-tuck/client-types"` to `compilerOptions.types` in `tsconfig.json`.
 
-- **`auto-components`** — Wraps [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) for
-  automatic on-demand component importing in `.vue` and `.md` files. Configurable via the `components` option in
-  `TuckConfig`. Plugin component resolvers are collected from each plugin's `componentResolver` field.
+- **`auto-components`** — Only included when `components` options are provided or at least one plugin declares
+  `componentResolver`. Wraps [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) with
+  default `dirs: []` (no implicit user-directory scanning). Disable entirely with `components: false`.
 
-- **`vitepress-tuck:deps`** — Marks `vitepress-plugin-toolkit` as `ssr.noExternal` so Vite processes its ESM
-  correctly during SSR.
+- **`vitepress-tuck:lifecycle`** — Only included when at least one plugin declares `configResolved`; executes those
+  hooks sequentially during Vite's `configResolved` phase and wraps errors with the plugin name.
 
 ### `plugin-toolkit`
 
@@ -155,7 +165,7 @@ pnpm release:publish          # publish all packages
 - Key pnpm settings: `catalogMode: prefer` (category catalogs are preferred over plain specifiers),
   `shellEmulator: true` (ensures cross-platform script compatibility), `shamefullyHoist: true`.
 - Plugins reference each other via `workspace:*` (e.g., `"vitepress-tuck": "workspace:*"`, `"vitepress-plugin-toolkit": "workspace:*"`).
-- Peer dependencies: `vitepress` (^1.6.4 || ^2.0.0-alpha.17), `vue` (^3.5.0).
+- Peer dependencies: `vitepress` (via `catalog:prod`, `^2.0.0-alpha.21`), `vue` (^3.5.0).
 - Node >= 20.19.0, pnpm >= 10.
 
 ## Linting

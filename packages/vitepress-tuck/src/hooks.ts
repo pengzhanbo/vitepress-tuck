@@ -1,7 +1,13 @@
 import type { DefaultTheme, HeadConfig, UserConfig } from 'vitepress'
 import type { VitepressPluginHooks } from './types.js'
-import { toTruthy } from '@pengzhanbo/utils'
 
+/**
+ * Creates an empty collection of plugin lifecycle hooks.
+ *
+ * 创建空的插件生命周期钩子集合。
+ *
+ * @returns Empty hook arrays / 空的钩子数组
+ */
 export function createHooks(): VitepressPluginHooks {
   return {
     buildEnd: [],
@@ -9,88 +15,106 @@ export function createHooks(): VitepressPluginHooks {
     transformHtml: [],
     transformPageData: [],
     postRender: [],
-    markdownConfig: [],
   }
 }
 
 /**
- * 合并插件钩子，根据不同钩子的特性，确保顺序、入参、出参一致
- * @param hooks - 插件钩子列表
- * @param config - 合并后的配置对象
+ * Merges plugin hooks into a VitePress config.
+ *
+ * Hook execution semantics:
+ * - `buildEnd`: plugin hooks run in parallel, then the user hook runs last.
+ * - `transformHead`: plugin hooks run in parallel, results are concatenated in
+ *   plugin order, then the user hook runs last and its result is appended.
+ * - `transformHtml` / `transformPageData` / `postRender`: hooks run
+ *   sequentially in plugin order, each receiving the previous result, then the
+ *   user hook runs last.
+ *
+ * Only hook arrays with at least one plugin hook are wrapped; if no plugin
+ * provides a hook, the user's hook is left untouched.
+ *
+ * 将插件钩子合并到 VitePress 配置中。
+ *
+ * 钩子执行语义：
+ * - `buildEnd`：插件钩子并发执行，全部完成后执行用户钩子；
+ * - `transformHead`：插件钩子并发执行并按插件顺序拼接结果，随后执行用户钩子并追加结果；
+ * - `transformHtml` / `transformPageData` / `postRender`：按插件顺序串行执行，
+ *   每个钩子接收上一步结果，最后执行用户钩子。
+ *
+ * 仅当某个钩子数组至少包含一个插件钩子时才会包装；没有插件钩子时保持用户钩子原样。
+ *
+ * @param hooks - Collected plugin hooks / 收集到的插件钩子
+ * @param config - Config object to merge hooks into / 待合并钩子的配置对象
  */
-export function mergePluginHooks<ThemeConfig = DefaultTheme.Config>(hooks: VitepressPluginHooks, config: UserConfig<ThemeConfig>) {
-  // 合并 markdown config 钩子， 此钩子可直接并发执行
-  const userMarkdownConfig = config.markdown?.config
-  if (hooks.markdownConfig.length) {
-    config.markdown ??= {}
-    config.markdown.config = async (md) => {
-      await Promise.all([
-        ...hooks.markdownConfig.map(config => config?.(md)),
-        userMarkdownConfig?.(md),
-      ].filter(toTruthy))
-    }
-  }
-
-  // 合并 buildEnd 钩子， 此钩子可并发执行
+export function mergePluginHooks<ThemeConfig = DefaultTheme.Config>(
+  hooks: VitepressPluginHooks,
+  config: UserConfig<ThemeConfig>,
+) {
+  // buildEnd：插件并发执行，完成后执行用户钩子
   if (hooks.buildEnd.length) {
-    const buildEnd = config.buildEnd
-    config.buildEnd = async (site) => {
-      await Promise.all([
-        ...hooks.buildEnd.map(hook => hook?.(site)),
-        buildEnd?.(site),
-      ].filter(toTruthy))
+    const userHook = config.buildEnd
+    config.buildEnd = async (...args: Parameters<NonNullable<UserConfig<ThemeConfig>['buildEnd']>>) => {
+      await Promise.all(hooks.buildEnd.map(hook => hook(...args)))
+      await userHook?.(...args)
     }
   }
 
-  // 合并 transformHead 钩子， 此钩子可并发执行， 但需要合并所有结果
+  // transformHead：插件并发执行并按插件顺序拼接结果，最后执行用户钩子
   if (hooks.transformHead.length) {
-    const transformHead = config.transformHead
-    config.transformHead = async (site) => {
-      const result = await Promise.all([
-        ...hooks.transformHead.map(hook => hook?.(site)),
-        transformHead?.(site),
-      ].filter(toTruthy))
+    const userHook = config.transformHead
+    config.transformHead = async (...args: Parameters<NonNullable<UserConfig<ThemeConfig>['transformHead']>>) => {
+      const pluginResults = await Promise.all(hooks.transformHead.map(hook => hook(...args)))
       const headConfigs: HeadConfig[] = []
-      for (const item of result) {
-        item && headConfigs.push(...item)
+      for (const result of pluginResults) {
+        if (result)
+          headConfigs.push(...result)
       }
+      const userResult = await userHook?.(...args)
+      if (userResult)
+        headConfigs.push(...userResult)
       return headConfigs
     }
   }
 
-  // 合并 transformHtml 钩子， 此钩子需要按顺序执行， 且上个执行结果作为下一个的参数
+  // transformHtml：按顺序执行，上个执行结果作为下一个的参数
   if (hooks.transformHtml.length) {
-    const transformHtml = config.transformHtml
-    config.transformHtml = async (code, id, ctx) => {
+    const userHook = config.transformHtml
+    config.transformHtml = async (...args: Parameters<NonNullable<UserConfig<ThemeConfig>['transformHtml']>>) => {
+      let [code, ...rest] = args
       for (const hook of hooks.transformHtml) {
-        code = await hook?.(code, id, ctx) ?? code
+        code = await hook(code, ...rest) ?? code
       }
-      return await transformHtml?.(code, id, ctx) ?? code
+      return await userHook?.(code, ...rest) ?? code
     }
   }
 
-  // 合并 transformPageData 钩子， 此钩子需要按顺序执行， 且上个执行结果作为下一个的参数
+  // transformPageData：按顺序执行，上个结果浅合并到 pageData 后传给下一个
   if (hooks.transformPageData.length) {
-    const transformPageData = config.transformPageData
-    config.transformPageData = async (pageData, ctx) => {
+    const userHook = config.transformPageData
+    config.transformPageData = async (
+      ...args: Parameters<NonNullable<UserConfig<ThemeConfig>['transformPageData']>>
+    ) => {
+      let [pageData, ...rest] = args
       for (const hook of hooks.transformPageData) {
-        const result = await hook?.(pageData, ctx)
+        const result = await hook(pageData, ...rest)
         if (result)
           pageData = { ...pageData, ...result }
       }
-      const result = await transformPageData?.(pageData, ctx)
+      const result = await userHook?.(pageData, ...rest)
       return result ? { ...pageData, ...result } : pageData
     }
   }
 
-  // 合并 postRender 钩子， 此钩子需要按顺序执行， 且上个执行结果作为下一个的参数
+  // postRender：按顺序执行，上个返回的上下文传给下一个
   if (hooks.postRender.length) {
-    const postRender = config.postRender
-    config.postRender = async (context) => {
+    const userHook = config.postRender
+    config.postRender = async (...args: Parameters<NonNullable<UserConfig<ThemeConfig>['postRender']>>) => {
+      let [context, ...rest] = args
       for (const hook of hooks.postRender) {
-        context = await hook?.(context) ?? context
+        const result = await hook(context, ...rest)
+        context = result ?? context
       }
-      return await postRender?.(context) ?? context
+      const result = await userHook?.(context, ...rest)
+      return result ?? context
     }
   }
 }
