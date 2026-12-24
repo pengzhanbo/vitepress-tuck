@@ -1,3 +1,10 @@
+# [0.14.0](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.13.0...v0.14.0) (2026-12-24)
+
+### Features
+
+* **plugin-file-tree:** add colorful icon support ([ce7cfb5](https://github.com/pengzhanbo/vitepress-tuck/commit/ce7cfb540437af406241ddedaca64685462a08e1))
+* **vitepress-tuck:** share plugin options via getPluginOptions ([e24ce10](https://github.com/pengzhanbo/vitepress-tuck/commit/e24ce100bce6c8576c7ae93857714e7027e3595f))
+
 # [0.13.0](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.12.2...v0.13.0) (2026-12-21)
 
 ### Features
