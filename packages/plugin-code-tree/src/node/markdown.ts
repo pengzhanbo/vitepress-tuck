@@ -6,6 +6,7 @@ import path from 'node:path'
 import { attempt, ensureTrailingSlash, removeLeadingSlash } from '@pengzhanbo/utils'
 import ansis from 'ansis'
 import { globSync } from 'tinyglobby'
+import { type FileIconCacheItem, findFileIcon, getFileIconCache } from 'vitepress-plugin-file-tree'
 import {
   createContainerPlugin,
   createEmbedRuleBlock,
@@ -101,6 +102,53 @@ const RE_CODE_TREE_TITLE = /\[([^\]]*)\]/
  */
 export const codeTreeMarkdownPlugin: PluginWithOptions<CodeTreePluginOptions> = (md, options = {}) => {
   const loaders = initLoaders(options.loaders)
+  let cache: FileIconCacheItem | null = null
+  if (options.icon === 'colorful') {
+    cache = getFileIconCache()
+  }
+  const enableExpandedIcon = options.expandedIcon ?? options.icon !== 'colorful'
+
+  /**
+   * Recursively render file tree nodes into nested `<VPFileTreeNode>` markup.
+   *
+   * 递归地将文件树节点渲染为嵌套的 `<VPFileTreeNode>` 标记。
+   *
+   * Each node becomes a `<VPFileTreeNode>` component. When the `colorful` icon
+   * style is enabled, icon names are resolved and added to the shared icon cache.
+   *
+   * 每个节点渲染为 `<VPFileTreeNode>` 组件。启用 `colorful` 图标样式时，
+   * 会解析图标名称并将其加入共享的图标缓存。
+   *
+   * @param nodes - File tree nodes to render / 要渲染的文件树节点数组
+   * @returns Rendered HTML string of nested nodes / 嵌套节点的 HTML 字符串
+   */
+  function renderFileTree(nodes?: FileTreeNode[]): string {
+    if (!nodes?.length)
+      return ''
+    return nodes.map((node) => {
+      const props: Record<string, any> = {
+        filename: node.filename,
+        level: node.level,
+        type: node.children?.length ? 'folder' : 'file',
+        expanded: true,
+        filepath: node.filepath,
+      }
+
+      if (options.icon === 'colorful' && cache) {
+        const res = findFileIcon(props.filename, props.type)
+        if (res) {
+          props.icon = res.icon
+          cache.add(res.icon)
+          if (enableExpandedIcon && res.expandedIcon) {
+            props.expandedIcon = res.expandedIcon
+            cache.add(res.expandedIcon)
+          }
+        }
+      }
+
+      return `<VPFileTreeNode${stringifyAttrs(props, false, ['filename', 'filepath'])}>${renderFileTree(node.children)}</VPFileTreeNode>`
+    }).join('\n')
+  }
 
   // Register the @[code-tree](dir) embed rule
   createEmbedRuleBlock(md, {
@@ -201,37 +249,6 @@ export const codeTreeMarkdownPlugin: PluginWithOptions<CodeTreePluginOptions> = 
       return rawFence(...args)
     return rawFence(...args).replace('<div', `<div data-filepath="${md.utils.escapeHtml(title)}"`)
   }
-}
-
-/**
- * Recursively render file tree nodes into nested `<VPFileTreeNode>` markup.
- *
- * 递归地将文件树节点渲染为嵌套的 `<VPFileTreeNode>` 标记。
- *
- * Each node is rendered as a `<VPFileTreeNode>` component with props for
- * `filename`, `level`, `type` (folder/file), `expanded` state, and `filepath`.
- * Folder nodes recurse into their children to build the nested structure.
- *
- * 每个节点被渲染为一个 `<VPFileTreeNode>` 组件，包含 `filename`、`level`、
- * `type`（文件夹/文件）、`expanded` 状态和 `filepath` 等属性。
- * 文件夹节点会递归其子节点以构建嵌套结构。
- *
- * @param nodes - File tree nodes to render / 要渲染的文件树节点数组
- * @returns Rendered HTML string of nested nodes / 嵌套节点的 HTML 字符串
- */
-function renderFileTree(nodes?: FileTreeNode[]): string {
-  if (!nodes?.length)
-    return ''
-  return nodes.map((node) => {
-    const props = {
-      filename: node.filename,
-      level: node.level,
-      type: node.children?.length ? 'folder' : 'file',
-      expanded: true,
-      filepath: node.filepath,
-    }
-    return `<VPFileTreeNode${stringifyAttrs(props, false, ['filename', 'filepath'])}>${renderFileTree(node.children)}</VPFileTreeNode>`
-  }).join('\n')
 }
 
 /**

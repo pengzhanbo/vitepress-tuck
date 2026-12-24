@@ -1,6 +1,7 @@
-import type { PluginSimple } from 'markdown-it'
-import type { FileTreeAttrs, FileTreeNode } from './types.js'
+import type { PluginWithOptions } from 'markdown-it'
+import type { FileTreeAttrs, FileTreeNode, FileTreePluginOptions } from './types.js'
 import { createContainerSyntaxPlugin, stringifyAttrs } from 'vitepress-plugin-toolkit'
+import { type FileIconCacheItem, findFileIcon, getFileIconCache } from './cache.js'
 import { fileTreeToCMDText } from './fileTreeToCMDText.js'
 import { parseContentWithContainer } from './parseContentWithContainer.js'
 import { parseContentWithFence } from './parseContentWithFence.js'
@@ -37,7 +38,12 @@ import { parseContentWithFence } from './parseContentWithFence.js'
  * })
  * ```
  */
-export const fileTreeMarkdownPlugin: PluginSimple = (md) => {
+export const fileTreeMarkdownPlugin: PluginWithOptions<FileTreePluginOptions> = (md, options = {}) => {
+  let cache: FileIconCacheItem | null = null
+  if (options.icon === 'colorful') {
+    cache = getFileIconCache()
+  }
+  const enableExpandedIcon = options.expandedIcon ?? options.icon !== 'colorful'
   /**
    * Recursively render file tree nodes into nested `<VPFileTreeNode>` markup.
    *
@@ -75,6 +81,19 @@ export const fileTreeMarkdownPlugin: PluginSimple = (md) => {
         filename,
         level,
       }
+
+      if (options.icon === 'colorful' && cache) {
+        const res = findFileIcon(filename, nodeType)
+        if (res) {
+          props.icon = res.icon
+          cache.add(res.icon)
+          if (enableExpandedIcon && res.expandedIcon) {
+            props.expandedIcon = res.expandedIcon
+            cache.add(res.expandedIcon)
+          }
+        }
+      }
+
       return `<VPFileTreeNode${stringifyAttrs(props, false, ['filename'])}>
 ${renderedComment}${children.length > 0 ? renderFileTree(children, meta) : ''}
 </VPFileTreeNode>`

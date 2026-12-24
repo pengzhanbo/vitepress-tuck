@@ -1,3 +1,5 @@
+import type { FileTreePluginOptions } from 'vitepress-plugin-file-tree'
+
 /**
  * Code tree container metadata parsed from the markdown syntax.
  *
@@ -77,7 +79,7 @@ export interface CodeTreeData {
  * })
  * ```
  */
-export interface CodeTreePluginOptions {
+export interface CodeTreePluginOptions extends FileTreePluginOptions {
   /**
    * Code tree container height.
    *

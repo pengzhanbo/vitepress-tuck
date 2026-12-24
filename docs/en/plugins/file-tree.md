@@ -57,6 +57,71 @@ export default {
 } satisfies Theme
 ```
 
+#### Colorful Icons in Native Mode
+
+When using `icon: 'colorful'` in native mode, you need to register `fileTreeVitePlugin()` and import the `virtual:file-tree.css` module manually.
+
+```ts [.vitepress/config.ts]
+import { defineConfig } from 'vitepress'
+import { fileTreeMarkdownPlugin, fileTreeVitePlugin } from 'vitepress-plugin-file-tree'
+
+export default defineConfig({
+  markdown: {
+    config: (md) => {
+      md.use(fileTreeMarkdownPlugin, { icon: 'colorful' })
+    },
+  },
+  vite: {
+    plugins: [fileTreeVitePlugin()],
+  },
+})
+```
+
+```ts [.vitepress/theme/index.ts]
+import 'virtual:file-tree.css'
+import type { Theme } from 'vitepress'
+import { enhanceAppWithFileTree } from 'vitepress-plugin-file-tree/client'
+import DefaultTheme from 'vitepress/theme'
+
+export default {
+  extends: DefaultTheme,
+  enhanceApp(ctx) {
+    enhanceAppWithFileTree(ctx)
+  },
+} satisfies Theme
+```
+
+If you use both `vitepress-plugin-file-tree` and `vitepress-plugin-code-tree` in native mode, register `fileTreeVitePlugin()` and import `virtual:file-tree.css` only once. When using only one of the plugins, import `fileTreeVitePlugin` from that plugin package.
+
+## Configuration
+
+```ts [.vitepress/config.ts]
+import { defineConfig } from 'vitepress-tuck'
+import fileTree from 'vitepress-plugin-file-tree'
+
+export default defineConfig({
+  plugins: [
+    fileTree({
+      icon: 'colorful',
+      expandedIcon: true,
+    }),
+  ],
+})
+```
+
+### Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `icon` | `'default' \| 'colorful'` | `'default'` | Icon style. `colorful` chooses a distinct icon based on the file or folder name. |
+| `expandedIcon` | `boolean` | `true` for `default`, `false` for `colorful` | Whether to use a different icon for expanded folders. |
+
+To use `icon: 'colorful'`, install the optional peer dependency:
+
+```sh
+npm install -D @iconify-json/vscode-icons
+```
+
 ## Syntax
 
 ### Container Syntax

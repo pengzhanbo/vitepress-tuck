@@ -117,6 +117,32 @@ export function normalizeComponentResolver(
 }
 
 /**
+ * Removes duplicate Vite plugin references while preserving order.
+ *
+ * 移除重复的 Vite 插件对象引用并保留原有顺序。
+ *
+ * Only identical object references are deduplicated; distinct plugin objects
+ * sharing the same `name` are preserved, and nested arrays are left untouched.
+ *
+ * 仅对完全相同的对象引用去重；`name` 相同但引用不同的插件对象会被保留，
+ * 嵌套数组不做处理。
+ *
+ * @param plugins - Vite plugin options / Vite 插件选项数组
+ * @returns A new array without duplicate plugin references / 去重后的新数组
+ */
+export function dedupeVitePlugins<T>(plugins: T[]): T[] {
+  const seen = new Set<unknown>()
+  return plugins.filter((plugin) => {
+    if (!plugin || typeof plugin !== 'object' || Array.isArray(plugin))
+      return true
+    if (seen.has(plugin))
+      return false
+    seen.add(plugin)
+    return true
+  })
+}
+
+/**
  * Normalizes and validates client imports and styles from a plugin.
  *
  * Raw string imports are kept verbatim for backward compatibility. Object

@@ -57,6 +57,71 @@ export default {
 } satisfies Theme
 ```
 
+#### 传统模式启用彩色图标
+
+在传统模式下使用 `icon: 'colorful'` 时，需要手动注册 `fileTreeVitePlugin()` 提供的 Vite 插件，并导入 `virtual:file-tree.css` 虚拟样式模块。
+
+```ts [.vitepress/config.ts]
+import { defineConfig } from 'vitepress'
+import { fileTreeMarkdownPlugin, fileTreeVitePlugin } from 'vitepress-plugin-file-tree'
+
+export default defineConfig({
+  markdown: {
+    config: (md) => {
+      md.use(fileTreeMarkdownPlugin, { icon: 'colorful' })
+    },
+  },
+  vite: {
+    plugins: [fileTreeVitePlugin()],
+  },
+})
+```
+
+```ts [.vitepress/theme/index.ts]
+import 'virtual:file-tree.css'
+import type { Theme } from 'vitepress'
+import { enhanceAppWithFileTree } from 'vitepress-plugin-file-tree/client'
+import DefaultTheme from 'vitepress/theme'
+
+export default {
+  extends: DefaultTheme,
+  enhanceApp(ctx) {
+    enhanceAppWithFileTree(ctx)
+  },
+} satisfies Theme
+```
+
+同时在传统模式下使用 `vitepress-plugin-file-tree` 和 `vitepress-plugin-code-tree` 时，只需注册一次 `fileTreeVitePlugin()` 并导入一次 `virtual:file-tree.css`；仅使用其中一个插件时，直接从该插件包中导入 `fileTreeVitePlugin` 即可。
+
+## 配置
+
+```ts [.vitepress/config.ts]
+import { defineConfig } from 'vitepress-tuck'
+import fileTree from 'vitepress-plugin-file-tree'
+
+export default defineConfig({
+  plugins: [
+    fileTree({
+      icon: 'colorful',
+      expandedIcon: true,
+    }),
+  ],
+})
+```
+
+### 选项
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `icon` | `'default' \| 'colorful'` | `'default'` | 图标样式。`colorful` 会根据文件或文件夹名称选择对应的彩色图标。 |
+| `expandedIcon` | `boolean` | `default` 时为 `true`，`colorful` 时为 `false` | 是否为展开的文件夹使用不同的图标。 |
+
+使用 `icon: 'colorful'` 时，需要安装可选依赖：
+
+```sh
+npm install -D @iconify-json/vscode-icons
+```
+
 ## 语法
 
 ### 容器语法

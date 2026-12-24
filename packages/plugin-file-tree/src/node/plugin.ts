@@ -1,5 +1,7 @@
+import type { FileTreePluginOptions } from './types.js'
 import { definePlugin } from 'vitepress-tuck'
 import { fileTreeMarkdownPlugin } from './markdown.js'
+import { fileTreeVitePlugin } from './vite.js'
 
 /**
  * VitePress plugin for rendering file tree diagrams in markdown.
@@ -27,15 +29,23 @@ import { fileTreeMarkdownPlugin } from './markdown.js'
  * })
  * ```
  */
-export const fileTree = definePlugin(() => ({
+export const fileTree = definePlugin<FileTreePluginOptions>((options = {}) => ({
   name: 'vitepress-plugin-file-tree',
   componentResolver: ['VPFileTree', 'VPFileTreeNode'],
+  client: {
+    styles: options.icon === 'colorful'
+      ? ['virtual:file-tree.css']
+      : undefined,
+  },
   markdown: {
     config: (md) => {
-      md.use(fileTreeMarkdownPlugin)
+      md.use(fileTreeMarkdownPlugin, options)
     },
   },
   vite: {
+    plugins: options.icon === 'colorful'
+      ? [fileTreeVitePlugin()]
+      : undefined,
     optimizeDeps: {
       exclude: ['@pengzhanbo/utils'],
     },

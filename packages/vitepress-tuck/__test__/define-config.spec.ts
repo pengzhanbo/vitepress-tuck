@@ -98,6 +98,45 @@ describe('defineConfig', () => {
     )
   })
 
+  it('should dedupe duplicate vite plugin references across plugins and user config', () => {
+    const shared = { name: 'shared-vite-plugin' }
+    const plugin1 = definePlugin(() => ({
+      name: 'plugin-1',
+      vite: { plugins: [shared as any] },
+    }))
+    const plugin2 = definePlugin(() => ({
+      name: 'plugin-2',
+      vite: { plugins: [shared as any] },
+    }))
+
+    const config = defineConfig({
+      plugins: [plugin1(), plugin2()],
+      vite: { plugins: [shared as any] },
+    })
+
+    const plugins = getVitePlugins(config)
+    expect(plugins.filter(item => item.name === 'shared-vite-plugin')).toHaveLength(1)
+    expect(plugins.find(item => item.name === 'shared-vite-plugin')).toBe(shared)
+  })
+
+  it('should keep distinct vite plugins with the same name', () => {
+    const first = { name: 'same-name-vite-plugin' }
+    const second = { name: 'same-name-vite-plugin' }
+    const plugin1 = definePlugin(() => ({
+      name: 'plugin-1',
+      vite: { plugins: [first as any] },
+    }))
+    const plugin2 = definePlugin(() => ({
+      name: 'plugin-2',
+      vite: { plugins: [second as any] },
+    }))
+
+    const config = defineConfig({ plugins: [plugin1(), plugin2()] })
+
+    const plugins = getVitePlugins(config)
+    expect(plugins.filter(item => item.name === 'same-name-vite-plugin')).toHaveLength(2)
+  })
+
   it('should merge plugin markdown configuration without extracting config', () => {
     const plugin = definePlugin(() => ({
       name: 'test-md-plugin',

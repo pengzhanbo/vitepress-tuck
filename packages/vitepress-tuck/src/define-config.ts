@@ -9,7 +9,7 @@ import { mergeConfig } from 'vitepress'
 import { builtinPlugins } from './builtin-plugins/index.js'
 import { createHooks, mergePluginHooks } from './hooks.js'
 import { activatePluginRegistry, bindPluginContext, createPluginRegistry } from './plugin-context.js'
-import { assertPluginNames, normalizeClientImports, normalizeComponentResolver, resolveClientEntry, sortPlugins } from './utils.js'
+import { assertPluginNames, dedupeVitePlugins, normalizeClientImports, normalizeComponentResolver, resolveClientEntry, sortPlugins } from './utils.js'
 
 const RESTRICTED_CONFIG_KEYS = new Set([
   'markdown',
@@ -251,6 +251,9 @@ export function defineConfig<ThemeConfig = DefaultTheme.Config>(
   builtinList.forEach(processPlugin)
 
   mergedConfig = mergeConfig(mergedConfig, bindUserHooks(userConfig, pluginRegistry)) as UserConfig<NoInfer<ThemeConfig>>
+
+  if (mergedConfig.vite?.plugins)
+    mergedConfig.vite = { ...mergedConfig.vite, plugins: dedupeVitePlugins(mergedConfig.vite.plugins) }
 
   mergePluginHooks(hooks, mergedConfig)
 

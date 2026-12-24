@@ -1,4 +1,5 @@
 import type { CodeTreePluginOptions } from './types.js'
+import { fileTreeVitePlugin } from 'vitepress-plugin-file-tree'
 import { definePlugin } from 'vitepress-tuck'
 import { codeTreeMarkdownPlugin } from './markdown.js'
 
@@ -29,8 +30,13 @@ import { codeTreeMarkdownPlugin } from './markdown.js'
  * })
  * ```
  */
-export const codeTree = definePlugin((options?: CodeTreePluginOptions) => ({
+export const codeTree = definePlugin((options: CodeTreePluginOptions = {}) => ({
   name: 'vitepress-plugin-code-tree',
+  client: {
+    styles: options.icon === 'colorful'
+      ? ['virtual:file-tree.css']
+      : undefined,
+  },
   componentResolver: {
     type: 'component',
     resolve: (name) => {
@@ -45,6 +51,17 @@ export const codeTree = definePlugin((options?: CodeTreePluginOptions) => ({
   markdown: {
     config(md) {
       md.use(codeTreeMarkdownPlugin, options)
+    },
+  },
+  vite: {
+    plugins: options.icon === 'colorful'
+      ? [fileTreeVitePlugin()]
+      : undefined,
+    optimizeDeps: {
+      exclude: ['@pengzhanbo/utils'],
+    },
+    ssr: {
+      noExternal: ['vitepress-plugin-code-tree'],
     },
   },
 }))

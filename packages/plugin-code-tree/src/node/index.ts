@@ -10,11 +10,14 @@
  * 注册，或单独使用 markdown-it 插件。
  */
 
+import { fileTreeVitePlugin } from 'vitepress-plugin-file-tree'
 import { codeTree } from './plugin.js'
 
 export { loadCodeContent } from './loader.js'
 export * from './markdown.js'
 export * from './plugin.js'
 export * from './types.js'
+
+export { fileTreeVitePlugin }
 
 export default codeTree

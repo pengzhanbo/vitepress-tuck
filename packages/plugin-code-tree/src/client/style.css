@@ -81,6 +81,7 @@
 .vp-code-tree .vp-file-tree .file-tree-content {
   flex: 1 2;
   min-height: 0;
+  padding-left: 2px;
   overflow: auto;
 
   scrollbar-width: thin;

@@ -177,20 +177,21 @@
   transition: background-color 0.25s ease;
 }
 
+.vp-file-tree .file-icon,
 .vp-file-tree .vp-icon {
   width: 1.2em;
   height: 1.2em;
   margin: 0;
 }
 
-.vp-file-tree .vp-icon:where(.file) {
+.vp-file-tree .vp-icon:where(.file-default) {
   --icon: var(--vp-file-tree-icon-file);
 }
 
-.vp-file-tree .vp-icon:where(.folder) {
+.vp-file-tree .vp-icon:where(.folder-default) {
   --icon: var(--vp-file-tree-icon-folder);
 }
 
-.vp-file-tree .vp-icon:where(.expanded.folder) {
+.vp-file-tree .vp-icon:where(.folder-opened) {
   --icon: var(--vp-file-tree-icon-folder-expanded);
 }
