@@ -269,8 +269,8 @@ catalogs:
       specifier: ^1.2.109
       version: 1.2.109
     '@iconify/json':
-      specifier: ^2.2.571
-      version: 2.2.571
+      specifier: ^2.2.572
+      version: 2.2.573
     dashjs:
       specifier: ^5.3.0
       version: 5.3.0
@@ -452,7 +452,7 @@ importers:
     devDependencies:
       '@iconify/json':
         specifier: catalog:peer
-        version: 2.2.571
+        version: 2.2.573
       vitepress:
         specifier: ^2.0.0-alpha.21
         version: 2.0.0-alpha.21(@types/node@26.6.12)(change-case@5.4.4)(jiti@2.7.0)(postcss@8.5.35)(qrcode@1.5.4)(typescript@6.0.3)(yaml@2.9.1)
@@ -769,7 +769,7 @@ importers:
     dependencies:
       '@iconify/json':
         specifier: catalog:peer
-        version: 2.2.571
+        version: 2.2.573
       '@pengzhanbo/utils':
         specifier: catalog:prod
         version: 3.12.0
@@ -1441,8 +1441,8 @@ packages:
   '@iconify-json/vscode-icons@1.2.109':
     resolution: {integrity: sha512-RWcUh+iimSRtpC1/HURFNq2kVNpAGRlCSOVFnB6F5bJPcfPciA7p07KqBOAJJfSCuwGgwHl+ee2ZrXHSi+8aGA==}
 
-  '@iconify/json@2.2.571':
-    resolution: {integrity: sha512-7ONTwHPBjquYdIXMExEHaJx/D/1bvca3RKVmmkcG7V7NrPAjDAFg9nXLqo37qVLzsTB1VSnn1HS/4UHgIC4gpA==}
+  '@iconify/json@2.2.573':
+    resolution: {integrity: sha512-ELbvau0je7bIlPFLFju0khtt4QE37cukgLsDD47khZ4vui+o/xE83Lmly7GzGvilew1quPfyr+j9+spkM5JRSw==}
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -5461,7 +5461,7 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify/json@2.2.571':
+  '@iconify/json@2.2.573':
     dependencies:
       '@iconify/types': 2.0.0
       pathe: 2.0.3
