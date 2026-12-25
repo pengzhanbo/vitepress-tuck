@@ -79,3 +79,24 @@ dist
 
 # Test fixtures temporary directories (运行时生成，测试后自动清理)
 __test__/fixtures/tmp/
+
+# AI Agent CLI Local Artifacts
+.agent/
+.agents/
+
+.claude/
+!.claude/skills/
+!.claude/rules/
+!.claude/hooks/
+!.claude/agents/
+
+.cline/
+.cursor/
+.gemini/
+.codex/
+.workbuddy/
+.codebuddy/
+.trae/
+.windsurf/
+.opencode/
+.qoder/
