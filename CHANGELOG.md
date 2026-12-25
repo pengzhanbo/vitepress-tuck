@@ -1,3 +1,13 @@
+# [0.15.0](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.14.0...v0.15.0) (2026-12-25)
+
+### Bug Fixes
+
+* **deps:** update dependency shiki to >=4.7.0 ([#64](https://github.com/pengzhanbo/vitepress-tuck/issues/64)) ([6c236aa](https://github.com/pengzhanbo/vitepress-tuck/commit/6c236aa117ab38aaa5f586793cef21b563168f63))
+
+### Features
+
+* **plugin-caniuse:** render caniuse data natively with baseline icons ([948fc72](https://github.com/pengzhanbo/vitepress-tuck/commit/948fc723844b5c9a1058d41dc34860d15cb83928))
+
 # [0.14.0](https://github.com/pengzhanbo/vitepress-tuck/compare/v0.13.0...v0.14.0) (2026-12-24)
 
 ### Features
