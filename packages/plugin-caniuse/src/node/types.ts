@@ -3,10 +3,10 @@
  *
  * 表示 Can I Use 嵌入内容的显示模式。
  *
- * - `embed`: Standard embed view showing browser support matrix / 标准嵌入视图，展示浏览器支持矩阵
+ * - `table`: Standard embed view showing browser support matrix / 标准嵌入视图，展示浏览器支持矩阵
  * - `baseline`: Baseline view showing web platform feature support / Baseline 视图，展示 Web 平台特性支持
  */
-export type CanIUseMode = 'embed' | 'baseline'
+export type CanIUseMode = 'table' | 'baseline'
 
 /**
  * Data structure for Can I Use embed information.

@@ -83,7 +83,7 @@ export default {
 ```
 
 - `{past, future}`: past 表示回溯的版本数，future 表示前瞻的版本数
-- 默认值为 `{5, 2}`，即回溯 5 个版本，前瞻 3 个版本
+- 默认值为 `{2, 1}`，即回溯 2 个版本，前瞻 1 个版本
 
 ### 获取 特性名称
 
@@ -103,15 +103,37 @@ export default {
 ### 显示 `fetch` 特性的浏览器支持情况
 
 ```md
-@[caniuse](fetch)
+@[caniuse](css-matches-pseudo)
+@[caniuse](zstd)
+@[caniuse](mdn-api_audiodata_copyto)
+@[caniuse](mdn-api_backgroundfetchregistration_abort)
+@[caniuse](mdn-api_document_write)
+@[caniuse](mdn-api_entrysync)
 ```
 
-@[caniuse](fetch)
+@[caniuse](css-matches-pseudo)
+@[caniuse](zstd)
+@[caniuse](mdn-api_audiodata_copyto)
+@[caniuse](mdn-api_backgroundfetchregistration_abort)
+@[caniuse](mdn-api_document_write)
+@[caniuse](mdn-api_entrysync)
 
 ### 显示 `fetch` 特性的 baseline
 
 ```md
-@[caniuse baseline](fetch)
+@[caniuse baseline](css-matches-pseudo)
+@[caniuse baseline](zstd)
+@[caniuse baseline](mdn-api_audiodata_copyto)
+@[caniuse baseline](mdn-api_backgroundfetchregistration_abort)
+@[caniuse baseline](mdn-api_document_write)
+@[caniuse baseline](mdn-api_entrysync)
+@[caniuse baseline](it-unknown-feature)
 ```
 
-@[caniuse baseline](fetch)
+@[caniuse baseline](css-matches-pseudo)
+@[caniuse baseline](zstd)
+@[caniuse baseline](mdn-api_audiodata_copyto)
+@[caniuse baseline](mdn-api_backgroundfetchregistration_abort)
+@[caniuse baseline](mdn-api_document_write)
+@[caniuse baseline](mdn-api_entrysync)
+@[caniuse baseline](it-unknown-feature)

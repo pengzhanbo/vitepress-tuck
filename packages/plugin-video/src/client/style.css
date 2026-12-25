@@ -13,7 +13,7 @@
     overflow: hidden;
     border-radius: 8px;
     box-shadow: var(--vp-shadow-2);
-    transition: box-shadow var(--vp-t-color);
+    transition: box-shadow 0.25s ease-in-out;
   }
 }
 

@@ -1,5 +1,5 @@
 /**
- * @[caniuse embed{-2,4}](feature_name)
+ * @[caniuse {-2,4}](feature_name)
  * @[caniuse baseline](feature_name)
  */
 
@@ -8,7 +8,6 @@ import type { CanIUseData, CanIUseMode } from './types.js'
 import { createEmbedRuleBlock, stringifyAttrs } from 'vitepress-plugin-toolkit'
 
 const UNDERLINE_RE = /_+/g
-let uuid = 0
 
 /**
  * markdown-it plugin that registers the `@caniuse` embed block rule.
@@ -17,12 +16,12 @@ let uuid = 0
  *
  * Supported syntaxes:
  * - `@[caniuse](feature_name)` — default embed view
- * - `@[caniuse embed{-2,4}](feature_name)` — embed with version range
+ * - `@[caniuse {-2,4}](feature_name)` — embed with version range
  * - `@[caniuse baseline](feature_name)` — baseline view
  *
  * 支持的语法：
  * - `@[caniuse](feature_name)` — 默认嵌入视图
- * - `@[caniuse embed{-2,4}](feature_name)` — 带版本范围的嵌入
+ * - `@[caniuse {-2,4}](feature_name)` — 带版本范围的嵌入
  * - `@[caniuse baseline](feature_name)` — Baseline 视图
  *
  * @example
@@ -46,7 +45,7 @@ export const caniuseMarkdownPlugin: PluginSimple = (md): void => {
       const [mode, versions = ''] = info.split('{')
       return {
         feature: source,
-        mode: (mode.trim() as CanIUseMode) || 'embed',
+        mode: (mode.trim() as CanIUseMode) || 'table',
         versions: versions.replace('}', ''),
       }
     },
@@ -56,9 +55,8 @@ export const caniuseMarkdownPlugin: PluginSimple = (md): void => {
 
       feature = feature.replace(UNDERLINE_RE, '_')
       const { past, future } = resolveVersions(versions)
-      const meta = `${feature}-${uuid++}`
 
-      return `<VPCaniuse${stringifyAttrs({ feature, meta, past, future, baseline: mode === 'baseline' })} />`
+      return `<VPCaniuse${stringifyAttrs({ feature, past, future, baseline: mode === 'baseline' })} />`
     },
   })
 }
@@ -80,14 +78,14 @@ export const caniuseMarkdownPlugin: PluginSimple = (md): void => {
  *
  * @example
  * // Default values when no range is provided
- * resolveVersions('') // { past: 5, future: 3 }
+ * resolveVersions('') // { past: 2, future: 1 }
  *
  * // Custom range
  * resolveVersions('-2,4') // { past: 2, future: 4 }
  */
 function resolveVersions(versions: string): { past: number, future: number } {
   if (!versions)
-    return { past: 5, future: 3 }
+    return { past: 2, future: 1 }
 
   const list = versions
     .split(',')

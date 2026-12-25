@@ -1,7 +1,10 @@
 import type { EnhanceAppContext } from 'vitepress/client'
-import VPCaniuse from './VPCaniuse.vue'
+import VPCaniuse from './components/VPCaniuse.vue'
 
 export { VPCaniuse }
+
+export * from './caniuse.js'
+export type * from './types.js'
 
 /**
  * Enhances the VitePress application by registering the `VPCaniuse` component.

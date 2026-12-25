@@ -1,19 +1,28 @@
+@import url("./styles/icons.css");
+@import url("./styles/baseline.css");
+@import url("./styles/table.css");
+@import url("vitepress-plugin-toolkit/styles/loading.css");
+
 .vp-caniuse {
+  position: relative;
+  margin: 16px 0;
+}
+
+.vp-caniuse .error-unknown {
+  padding: 8px 12px;
   margin: 16px -24px;
+  color: var(--vp-c-text-1);
+  background-color: var(--vp-c-danger-soft);
+  transition: background-color 0.25s ease-in-out, color 0.25s ease-in-out;
 }
 
-.vp-caniuse.baseline {
-  overflow: hidden;
-  border-radius: 8px;
-}
-
-.vp-caniuse iframe {
-  width: 100%;
-  border: none;
-}
-
-@media (min-width: 768px) {
-  .vp-caniuse {
+@media (min-width: 640px) {
+  .vp-caniuse .error-unknown {
     margin: 16px 0;
+    border-radius: 8px;
   }
+}
+
+.vp-caniuse [class*="vpi-"].bg {
+  background-image: var(--icon);
 }
