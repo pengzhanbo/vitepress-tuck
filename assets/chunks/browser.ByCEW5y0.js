@@ -1,0 +1,1 @@
+import{D as e,Lt as t,Ot as n,jt as r,nn as i,pt as a,tn as o,vt as s}from"./framework.C5i1Ofrb.js";var c=s({__name:`VPMark`,setup(s){let c=t(`mark`),l=e(c,{rootMargin:`-64px 0px 0px 0px`,threshold:1});return(e,t)=>(n(),a(`mark`,{ref_key:`mark`,ref:c,class:i({active:o(l)})},[r(e.$slots,`default`)],2))}});export{c as t};
