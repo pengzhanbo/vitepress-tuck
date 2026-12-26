@@ -47,14 +47,14 @@ catalogs:
     cross-env: ^10.1.0
     eslint: ^10.17.0
     js-tokens: ^10.0.3
-    markdown-it: ^14.3.4
+    markdown-it: ^15.2.1
     nano-staged: ^1.0.2
     oxc-minify: ^0.164.0
     rimraf: ^6.1.6
     simple-git-hooks: ^2.14.0
     stylelint: ^18.2.0
     tsdown: ^0.23.11
-    typescript: ^6.0.3
+    typescript: ^7.1.2
     unplugin-vue: ^8.1.0
     unrun: ^0.3.1
     vite: ^8.4.5
