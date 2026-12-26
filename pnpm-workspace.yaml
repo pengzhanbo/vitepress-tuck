@@ -34,7 +34,7 @@ catalogs:
   dev:
     '@pengzhanbo/eslint-config-vue': ^2.15.3
     '@pengzhanbo/stylelint-config': ^2.15.3
-    '@tsdown/css': ^0.23.11
+    '@tsdown/css': ^0.23.12
     '@types/markdown-it': ^14.2.0
     '@types/node': ^26.6.12
     '@types/picomatch': ^4.0.3
@@ -47,13 +47,13 @@ catalogs:
     cross-env: ^10.1.0
     eslint: ^10.17.0
     js-tokens: ^10.0.3
-    markdown-it: ^14.3.4
+    markdown-it: ^14.4.0
     nano-staged: ^1.0.2
     oxc-minify: ^0.164.0
     rimraf: ^6.1.6
     simple-git-hooks: ^2.14.0
-    stylelint: ^18.2.0
-    tsdown: ^0.23.11
+    stylelint: ^18.3.0
+    tsdown: ^0.23.12
     typescript: ^6.0.3
     unplugin-vue: ^8.1.0
     unrun: ^0.3.1
