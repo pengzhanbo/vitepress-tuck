@@ -64,8 +64,8 @@ catalogs:
     vue-tsc: ^3.4.4
 
   peer:
-    '@iconify-json/vscode-icons': ^1.2.110
-    '@iconify/json': ^2.2.573
+    '@iconify-json/vscode-icons': ^1.2.111
+    '@iconify/json': ^2.2.574
     dashjs: ^5.3.0
     hls.js: ^1.7.5
     mpegts.js: ^1.8.2

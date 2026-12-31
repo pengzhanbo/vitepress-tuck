@@ -266,11 +266,11 @@ catalogs:
       version: 5.1.2
   peer:
     '@iconify-json/vscode-icons':
-      specifier: ^1.2.110
-      version: 1.2.110
+      specifier: ^1.2.111
+      version: 1.2.111
     '@iconify/json':
-      specifier: ^2.2.573
-      version: 2.2.573
+      specifier: ^2.2.574
+      version: 2.2.574
     dashjs:
       specifier: ^5.3.0
       version: 5.3.0
@@ -452,7 +452,7 @@ importers:
     devDependencies:
       '@iconify/json':
         specifier: catalog:peer
-        version: 2.2.573
+        version: 2.2.574
       vitepress:
         specifier: ^2.0.0-alpha.21
         version: 2.0.0-alpha.21(@types/node@26.6.12)(change-case@5.4.4)(jiti@2.7.0)(postcss@8.5.35)(qrcode@1.5.4)(typescript@6.0.3)(yaml@2.9.1)
@@ -672,7 +672,7 @@ importers:
     devDependencies:
       '@iconify-json/vscode-icons':
         specifier: catalog:peer
-        version: 1.2.110
+        version: 1.2.111
 
   packages/plugin-codepen:
     dependencies:
@@ -763,13 +763,13 @@ importers:
     devDependencies:
       '@iconify-json/vscode-icons':
         specifier: catalog:peer
-        version: 1.2.110
+        version: 1.2.111
 
   packages/plugin-icons:
     dependencies:
       '@iconify/json':
         specifier: catalog:peer
-        version: 2.2.573
+        version: 2.2.574
       '@pengzhanbo/utils':
         specifier: catalog:prod
         version: 3.12.0
@@ -1442,11 +1442,11 @@ packages:
   '@iconify-json/simple-icons@1.2.107':
     resolution: {integrity: sha512-rSewGYyWwItIp+wn9sUC6V4ILwwkOxYaVVrw3Tn/oL3R1OuQUEvgyY7Tu9B9sJCBwq2b2yogbyJ7xaxa7EFXFA==}
 
-  '@iconify-json/vscode-icons@1.2.110':
-    resolution: {integrity: sha512-OIrmMV61qFckgFIuJbnH+EQ3PR2+wWeiaP/2A7TDlEFccaOMl31ZPdVOJCqGsusEc8fnzAg3pSSxXkGeJp4ZCA==}
+  '@iconify-json/vscode-icons@1.2.111':
+    resolution: {integrity: sha512-deAizf04tiZumbeGo+9agKGR8QmbS+RpjthETZnH2hJhDRctrs9EiixuaR/+tGbELkMCTpt1m32IodcjEx8TQQ==}
 
-  '@iconify/json@2.2.573':
-    resolution: {integrity: sha512-ELbvau0je7bIlPFLFju0khtt4QE37cukgLsDD47khZ4vui+o/xE83Lmly7GzGvilew1quPfyr+j9+spkM5JRSw==}
+  '@iconify/json@2.2.574':
+    resolution: {integrity: sha512-u7mqQ3qYpJIFicbme9j9JN0VdveY3OzTL77Cnvj0m3E87MKjRlL7ZAVZZJmOZ0o10IA/toMC5S6jXQLgXvDW1w==}
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
@@ -5490,11 +5490,11 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/vscode-icons@1.2.110':
+  '@iconify-json/vscode-icons@1.2.111':
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify/json@2.2.573':
+  '@iconify/json@2.2.574':
     dependencies:
       '@iconify/types': 2.0.0
       pathe: 2.0.3
@@ -9335,7 +9335,7 @@ snapshots:
   vitepress-plugin-group-icons@1.8.2(vite@8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@iconify-json/logos': 1.2.21
-      '@iconify-json/vscode-icons': 1.2.110
+      '@iconify-json/vscode-icons': 1.2.111
       '@iconify/utils': 3.1.8
     optionalDependencies:
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
