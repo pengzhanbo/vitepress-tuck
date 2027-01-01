@@ -303,8 +303,8 @@ catalogs:
       specifier: ^15.1.0
       version: 15.1.0
     ansis:
-      specifier: ^4.6.0
-      version: 4.6.0
+      specifier: ^4.6.2
+      version: 4.6.2
     artplayer:
       specifier: ^5.4.0
       version: 5.4.0
@@ -342,8 +342,8 @@ catalogs:
       specifier: ^32.1.0
       version: 32.1.0
     watermark-js-plus:
-      specifier: ^1.6.8
-      version: 1.6.8
+      specifier: ^1.6.9
+      version: 1.6.9
     zod:
       specifier: ^4.6.7
       version: 4.6.7
@@ -647,7 +647,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       shiki:
         specifier: '>=4.7.0'
         version: 4.8.2
@@ -871,7 +871,7 @@ importers:
         version: 14.2.0
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       vitepress:
         specifier: ^2.0.0-alpha.21
         version: 2.0.0-alpha.21(@types/node@26.6.12)(change-case@5.4.4)(jiti@2.7.0)(postcss@8.5.35)(qrcode@1.5.4)(typescript@6.0.3)(yaml@2.9.1)
@@ -898,7 +898,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       gray-matter:
         specifier: catalog:prod
         version: 4.0.3
@@ -958,7 +958,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       svgo:
         specifier: catalog:prod
         version: 4.1.0
@@ -1030,7 +1030,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       vitepress:
         specifier: ^2.0.0-alpha.21
         version: 2.0.0-alpha.21(@types/node@26.6.12)(change-case@5.4.4)(jiti@2.7.0)(postcss@8.5.35)(qrcode@1.5.4)(typescript@6.0.3)(yaml@2.9.1)
@@ -1057,7 +1057,7 @@ importers:
         version: 14.2.0
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       destr:
         specifier: catalog:prod
         version: 2.0.5
@@ -1117,7 +1117,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       picomatch:
         specifier: catalog:prod
         version: 4.0.7
@@ -1141,7 +1141,7 @@ importers:
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
       ansis:
         specifier: catalog:prod
-        version: 4.6.0
+        version: 4.6.2
       artplayer:
         specifier: catalog:prod
         version: 5.4.0
@@ -1180,7 +1180,7 @@ importers:
         version: 3.5.48(typescript@6.0.3)
       watermark-js-plus:
         specifier: catalog:prod
-        version: 1.6.8
+        version: 1.6.9
 
   packages/vitepress-tuck:
     dependencies:
@@ -2646,8 +2646,8 @@ packages:
     resolution: {integrity: sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==}
     engines: {node: '>=8'}
 
-  ansis@4.6.0:
-    resolution: {integrity: sha512-wz6SzXjMHELF8Q0dvMj3HKSRvnOxFwE91kH2BSgAf3ogDujfsjCdwUAsMfKtFonIIH8zSJHJXjeeDeyBkUP5ZQ==}
+  ansis@4.6.2:
+    resolution: {integrity: sha512-6trINiWJ9ihLLBlRggiE7HRXYA9zHwjHuDiyeP7c6B1epqi5qRISfQ6E8DzVwM/TMl+MiqHIcKllX/SXwmBR4Q==}
     engines: {node: '>=14'}
 
   are-docs-informative@0.1.2:
@@ -5140,8 +5140,8 @@ packages:
     resolution: {integrity: sha512-3hu+tD8YzSLGuFYtPRb48vdhKMi0KQV5sn+uWr8+7dMEq/2G/dtLrdDinkLjqq5TIbIBjYJ4Ax/n3YiaW7QM8A==}
     engines: {node: 20 || >=22}
 
-  watermark-js-plus@1.6.8:
-    resolution: {integrity: sha512-2bMCe5qMgj2QBxMhnmqWJ1XgHUVPjSP3GcQ7J77vPPw9/ZfCqqSA24Qdy9B/agAJAA4o2wvYxXWhC+Ud2RO2Pw==}
+  watermark-js-plus@1.6.9:
+    resolution: {integrity: sha512-a3SwETkL2tMCZCtFtrxcp0rHm/GSuw1CsunoBXJff+ybYQ5qyw/QTiKCYHGVG2cb4kkoZJZu4l0cMOy2P485YA==}
 
   webpack-virtual-modules@0.6.2:
     resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
@@ -6500,7 +6500,7 @@ snapshots:
     dependencies:
       color-convert: 2.0.1
 
-  ansis@4.6.0: {}
+  ansis@4.6.2: {}
 
   are-docs-informative@0.1.2: {}
 
@@ -9471,7 +9471,7 @@ snapshots:
 
   walk-up-path@4.0.0: {}
 
-  watermark-js-plus@1.6.8: {}
+  watermark-js-plus@1.6.9: {}
 
   webpack-virtual-modules@0.6.2: {}
 
