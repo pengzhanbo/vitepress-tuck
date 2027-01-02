@@ -32,9 +32,9 @@ allowBuilds:
 
 catalogs:
   dev:
-    '@pengzhanbo/eslint-config-vue': ^2.15.3
-    '@pengzhanbo/stylelint-config': ^2.15.3
-    '@tsdown/css': ^0.23.11
+    '@pengzhanbo/eslint-config-vue': ^2.15.4
+    '@pengzhanbo/stylelint-config': ^2.15.4
+    '@tsdown/css': ^0.23.13
     '@types/markdown-it': ^14.2.0
     '@types/node': ^26.6.12
     '@types/picomatch': ^4.0.3
@@ -47,21 +47,21 @@ catalogs:
     cross-env: ^10.1.0
     eslint: ^10.17.0
     js-tokens: ^10.0.3
-    markdown-it: ^14.3.4
+    markdown-it: ^14.5.0
     nano-staged: ^1.0.2
-    oxc-minify: ^0.164.0
-    rimraf: ^6.1.6
+    oxc-minify: ^0.165.1
+    rimraf: ^6.1.7
     simple-git-hooks: ^2.14.0
-    stylelint: ^18.2.0
-    tsdown: ^0.23.11
+    stylelint: ^18.3.0
+    tsdown: ^0.23.13
     typescript: ^6.0.3
     unplugin-vue: ^8.1.0
     unrun: ^0.3.1
-    vite: ^8.4.5
+    vite: ^8.4.6
     vitepress-plugin-group-icons: ^1.8.2
-    vitepress-plugin-llms: ^1.15.0
+    vitepress-plugin-llms: ^1.16.0
     vitest: ^5.1.2
-    vue-tsc: ^3.4.4
+    vue-tsc: ^3.4.5
 
   peer:
     '@iconify-json/vscode-icons': ^1.2.110
